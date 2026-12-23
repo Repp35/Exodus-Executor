@@ -4,7 +4,7 @@
   <p>Em desenvolvimento · Ghost Inc.</p>
 </div>
 
-O Exodus Exexutor está em desenvolvimento.
+O Exodus Exexutor está em desenvolvimento.<br>
 A interface desktop é o primeiro componente disponível; a execução de scripts ainda não está implementada.
 
 ```sh
