@@ -45,6 +45,7 @@
     return {
       toggle: () => w.SelectTab(w.Active === "output" ? "executor" : "output"),
       append(text, kind = "info") {
+        const atBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 24;
         const value = String(text);
         lines.push(value);
         el(
@@ -58,7 +59,7 @@
           body.children[1]?.remove();
         }
         sync();
-        body.scrollTop = body.scrollHeight;
+        if (atBottom) body.scrollTop = body.scrollHeight;
       },
     };
   };

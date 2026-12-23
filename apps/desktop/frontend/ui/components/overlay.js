@@ -9,7 +9,7 @@
       duration = (w.Options?.toastDuration?.Value ?? 5) * 1000,
     ) => {
       clearTimeout(timer);
-      toast?.remove();
+      if (toast) { gsap.killTweensOf(toast); toast.remove(); }
       toast = el("div", "toast " + kind, r);
       toast.role = "status";
       el("b", "", toast, title);
@@ -34,6 +34,7 @@
       Build,
       Callback,
       Validate,
+      Alternate,
     }) => {
       if (w.Modal || w.closing) return;
       w.CloseMenu();
@@ -47,10 +48,22 @@
       d.setAttribute("aria-label", Title);
       el("h2", "", d, Title);
       if (Text) el("p", "", d, Text);
-      let closing = false;
-      function close(confirm = false) {
-        if (closing) return;
-        if (confirm && Validate && !call(Validate, d)) return;
+      let closing = false, validating = false;
+      async function close(confirm = false, alternate = false) {
+        if (closing || validating) return;
+        if (confirm && Validate) {
+          validating = true;
+          const submit = d.querySelector('button[type="submit"]');
+          if (submit) submit.disabled = true;
+          let valid = false;
+          try { valid = await Validate(d); }
+          catch (err) { console.warn("[Exodus] Dialog:", err); }
+          finally {
+            validating = false;
+            if (submit) submit.disabled = false;
+          }
+          if (!valid) return;
+        }
         closing = true;
         r.classList.remove("modalOpen");
         d.inert = true;
@@ -65,12 +78,14 @@
           w.Modal = null;
           w.Content.inert = false;
           prev?.focus({ preventScroll: true });
-          if (confirm) call(Callback, d);
+          if (alternate) call(Alternate.Callback, d);
+          else if (confirm) call(Callback, d);
         });
       }
       call(Build, d, close);
       const a = el("div", "actions", d);
       if (Cancel) button(a, Cancel, null, () => close(), "btn", Cancel);
+      if (Alternate) button(a, Alternate.Text, null, () => close(false, true), "btn", Alternate.Text);
       if (Ok)
         button(
           a,
@@ -97,7 +112,8 @@
             ...d.querySelectorAll(
               "input:not([hidden]),textarea,button:not([hidden]):not(:disabled),select",
             ),
-          ];
+          ].filter(n => n.getClientRects().length && !n.closest("[inert]") && n.tabIndex >= 0);
+          if (!list.length) return;
           if (e.shiftKey && document.activeElement === list[0]) {
             list.at(-1).focus();
             e.preventDefault();

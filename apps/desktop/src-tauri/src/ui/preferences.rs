@@ -157,7 +157,7 @@ pub fn set_ui_option(app: tauri::AppHandle, id: String, value: Value) -> Result<
         std::fs::create_dir_all(parent).map_err(|err| err.to_string())?;
     }
     let text = serde_json::to_string_pretty(&Value::Object(saved)).map_err(|err| err.to_string())?;
-    std::fs::write(&path, text).map_err(|err| err.to_string())
+    crate::desktop::data::write_atomic(&path, text.as_bytes())
 }
 
 /// Os ids de todos os componentes do manifesto, incluindo os de grupos.
@@ -200,5 +200,5 @@ pub fn save_ui_options(app: tauri::AppHandle, values: Value) -> Result<(), Strin
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let bytes = serde_json::to_vec_pretty(&saved).map_err(|e| e.to_string())?;
-    std::fs::write(path, bytes).map_err(|e| e.to_string())
+    crate::desktop::data::write_atomic(&path, &bytes)
 }

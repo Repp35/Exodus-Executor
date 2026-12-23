@@ -46,9 +46,13 @@
           const fn = {
             KeyS: () => (e.shiftKey ? f.exportText() : f.save()),
             KeyO: !e.shiftKey && f.importText,
-            KeyN: !e.shiftKey && f.create,
+            KeyN: !e.shiftKey && f.newTab,
             KeyW: !e.shiftKey && (() => f.close(f.active())),
-            KeyF: !e.shiftKey && (() => f.searchEditor(false)),
+            KeyF: !e.shiftKey && (() => {
+              const field = w.Active === "scripts" ? "#script-search" : w.Active === "search" ? "#catalog-search" : null;
+              if (field) w.Root.querySelector(field)?.focus();
+              else f.searchEditor(false);
+            }),
             KeyH: !e.shiftKey && (() => f.searchEditor(true)),
             Tab: () => {
               w.SelectTab("executor");

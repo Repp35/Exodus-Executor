@@ -1,6 +1,6 @@
 (({ el, button }) => {
   ExodusExecutor.scriptForm = ({ w, db, blank, persist, refresh, snapshots, active, getEditor, exportText }) => {
-    function create(source = null, edit = false) {
+    function create(source = null, edit = false, after) {
       if (source instanceof Event) source = null;
       let name,
         content,
@@ -17,13 +17,8 @@
       let i = 1;
       while (exists("Script " + i + ".luau")) i++;
       function validate(unique) {
-        title = name.value.trim();
-        if (title && !/\.(luau|lua|txt)$/i.test(title)) title += ".luau";
-        const invalid =
-          !title ||
-          /[\\/:*?"<>|\x00-\x1f]/.test(title) ||
-          !title.replace(/\.(luau|lua|txt)$/i, "").trim() ||
-          (unique && exists(title));
+        title = ExodusExecutor.workspaceHelpers.scriptName(name.value);
+        const invalid = !title || (unique && exists(title));
         name.setCustomValidity(
           invalid ? "Escolha um nome válido e exclusivo." : "",
         );
@@ -53,6 +48,13 @@
           const fields = el("div", "fileFields", header);
           name = el("input", "field", fields);
           name.value = source?.name || "Script " + i + ".luau";
+          if (!edit && exists(name.value)) {
+            const stem = name.value.replace(/\.(lua|luau|txt)$/i, "");
+            const ext = name.value.slice(stem.length) || ".luau";
+            let counter = 2;
+            while (exists(stem + " (" + counter + ")" + ext)) counter++;
+            name.value = stem + " (" + counter + ")" + ext;
+          }
           name.required = true;
           name.maxLength = 100;
           name.setAttribute("aria-label", "Nome do script");
@@ -154,7 +156,7 @@
             d.querySelector(".actions")?.prepend(exportButton),
           );
         },
-        Validate() {
+        async Validate() {
           if (!validate(true)) return false;
           const record = edit ? source : blank(title);
           const before = { ...record };
@@ -174,16 +176,18 @@
             }
             if (draft || t.text === before.text) t.text = record.text;
           }
-          if (!persist()) {
-            if (edit) Object.assign(record, before, { image: before.image });
-            else db.saved.pop();
-            linked.forEach((t, i) =>
-              Object.assign(
-                t,
-                { image: undefined, saved: undefined, imported: undefined },
-                copies[i],
-              ),
-            );
+          if (!await persist()) {
+            if (edit) {
+              for (const k of Object.keys(record)) delete record[k];
+              Object.assign(record, before);
+            } else {
+              const index = db.saved.indexOf(record);
+              if (index >= 0) db.saved.splice(index, 1);
+            }
+            linked.forEach((t, i) => {
+              for (const k of Object.keys(t)) delete t[k];
+              Object.assign(t, copies[i]);
+            });
             name.setCustomValidity(
               "Espaço insuficiente. Salve como arquivo ou remova a foto.",
             );
@@ -202,6 +206,7 @@
         Callback() {
           refresh();
           w.Notify("Script salvo", title, "success");
+          after?.();
         },
       });
     }

@@ -27,7 +27,27 @@ window.mountExodus = async () => {
     config = w.AddConfigTab("config", { Custom: true }),
     info = w.AddInfoTab("info", { Custom: true });
   ExodusExecutor.nativeFiles(w);
-  ExodusExecutor.workspace(w, exec, scripts, search);
+  await ExodusExecutor.workspace(w, exec, scripts, search);
+  const close = w.Close;
+  let checkingClose = false;
+  if (!window.__TAURI__?.window?.getCurrentWindow) w.Close = async (after) => {
+    if (checkingClose || w.closing) return;
+    checkingClose = true;
+    w.Content.inert = true;
+    const ok = await w.Files.flush();
+    checkingClose = false;
+    if (ok) close(after);
+    else {
+      w.Content.inert = !!w.Modal;
+      w.Dialog({
+        Title: "Fechar sem gravar?",
+        Text: "Algumas alterações não foram gravadas. Exporte os textos importantes antes de fechar.",
+        Danger: true,
+        Ok: "Fechar sem gravar",
+        Callback: () => close(after),
+      });
+    }
+  };
   w.Output = ExodusExecutor.output(w, output.Element);
   await ExodusExecutor.settings(w, config);
   ExodusExecutor.info(w, info);

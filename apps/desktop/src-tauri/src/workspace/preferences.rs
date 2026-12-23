@@ -65,7 +65,7 @@ pub fn set_executor_options(app: AppHandle, values: Value) -> Result<(), String>
     let _guard = WRITE_LOCK.lock().map_err(|err| err.to_string())?;
     let path = crate::desktop::data::resolve_base_dir(&app)?.join("executor-options.json");
     let data = serde_json::to_vec_pretty(&normalize(&values)).map_err(|err| err.to_string())?;
-    std::fs::write(path, data).map_err(|err| err.to_string())
+    crate::desktop::data::write_atomic(&path, &data)
 }
 
 #[cfg(test)]

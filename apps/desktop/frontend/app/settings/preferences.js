@@ -28,13 +28,25 @@ ExodusExecutor.loadExecutorPreferences = async (w) => {
   if (w.ExecutorPreferences.keyMin === w.ExecutorPreferences.keyExec)
     Object.assign(w.ExecutorPreferences, { keyMin: "F9", keyExec: "F5" });
   let saveQueue = Promise.resolve();
+  let last = JSON.stringify(w.ExecutorPreferences), revision = 0;
   w.SaveExecutorPreferences = () => {
     const values = { ...w.ExecutorPreferences };
-    ExodusCore.storage.set("exodus.executor.preferences", values);
+    const serialized = JSON.stringify(values);
+    if (last === serialized) return saveQueue;
+    last = serialized;
+    const token = ++revision;
+    const localOk = ExodusCore.storage.set("exodus.executor.preferences", values);
     if (invoke)
       saveQueue = saveQueue
-        .then(() => invoke("set_executor_options", { values }))
-        .catch((err) => w.Notify("Config do executor", String(err), "warn"));
+        .then(() => token === revision ? invoke("set_executor_options", { values }) : undefined)
+        .catch((err) => {
+          if (token === revision) last = null;
+          w.Notify("Config do executor", String(err), "warn");
+        });
+    else if (!localOk) {
+      last = null;
+      w.Notify("Config do executor", "Não foi possível gravar as opções.", "warn");
+    }
     return saveQueue;
   };
 };

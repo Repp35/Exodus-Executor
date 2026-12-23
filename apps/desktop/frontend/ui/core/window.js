@@ -72,9 +72,7 @@
     // redimensiona. Nada de mover pela borda — o moveBand antigo saiu.
     // O clique duplo vale somente para mover a prévia.
     // 1 clique nao move nada; soltar para de mover na hora.
-    let lastDown = 0,
-      lastDownTarget = null,
-      lastMoveAt = 0;
+    let lastMoveAt = 0;
     const endDrag = (e) => {
       if (!drag) return;
       if (e && e.pointerId !== undefined && drag.id !== e.pointerId) return;
@@ -98,11 +96,6 @@
         return;
       const target = e.target.closest(".titlebar,.edge");
       if (!target) return;
-      const now = performance.now();
-      const dbl = now - lastDown < 350 && lastDownTarget === target;
-      lastDown = now;
-      lastDownTarget = target;
-      if (!dbl && target === bar) return;
       drag = {
         ...rect,
         px: e.clientX,

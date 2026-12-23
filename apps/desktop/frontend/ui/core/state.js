@@ -11,35 +11,36 @@
     // Grava o estado atual. Com o auto save desligado, nada é gravado —
     // exceto uma gravação forçada (w.persist(true)), que acontece quando
     // o próprio auto save/auto load muda, para o estado deles ficar salvo.
-    w.persist = (force = false) => {
-      if (loading) return;
-      const autoOff = w.Options.autoSave && w.Options.autoSave.Value === false;
-      if (!force && autoOff) return;
-      if (!storage.set(key, current))
-        w.Notify(
-          "Armazenamento indisponível",
-          "As alterações ficam nesta janela.",
-          "warn",
-        );
-      // Espelha as opções da UI para o Rust, que grava em disco
-      // (options.json). Só os ids do manifesto vão — w.UIOptionIds é
-      // preenchido em app/settings/page.js ao montar a Config. O resto
-      // (outras opções) fica só no armazenamento local.
+    let saveTimer, dirty = false, notified = false;
+    function write() {
+      clearTimeout(saveTimer);
+      saveTimer = undefined;
+      if (!dirty) return saveQueue;
+      dirty = false;
+      if (!storage.set(key, current)) {
+        if (!notified) w.Notify("Armazenamento indisponível", "As alterações ficam nesta janela.", "warn");
+        notified = true;
+      } else notified = false;
       const invoke = window.__TAURI__?.core?.invoke;
       if (invoke && w.UIOptionIds) {
-        const values = Object.fromEntries(
-          [...w.UIOptionIds]
-            .filter((id) => Object.hasOwn(current, id))
-            .map((id) => [id, current[id]]),
-        );
-        saveQueue = saveQueue
-          .then(() => invoke("save_ui_options", { values }))
-          .catch((err) => {
-            w.Notify("Config da interface", String(err), "warn");
-          });
+        const values = Object.fromEntries([...w.UIOptionIds]
+          .filter(id => Object.hasOwn(current, id)).map(id => [id, current[id]]));
+        saveQueue = saveQueue.then(() => invoke("save_ui_options", { values }))
+          .catch(err => w.Notify("Config da interface", String(err), "warn"));
       }
+      return saveQueue;
+    }
+    w.persist = (force = false) => {
+      if (loading) return;
+      if (!force && w.Options.autoSave?.Value === false) return;
+      dirty = true;
+      clearTimeout(saveTimer);
+      if (force) return write();
+      saveTimer = setTimeout(write, 200);
     };
-    w.FlushUIOptions = () => saveQueue;
+    w.FlushUIOptions = write;
+    window.addEventListener("pagehide", write, { signal: w.signal });
+    w.signal.addEventListener("abort", write, { once: true });
     w.Snapshot = () =>
       Object.fromEntries(
         Object.entries(all)
