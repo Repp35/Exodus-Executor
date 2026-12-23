@@ -4,13 +4,6 @@
   <p>Em desenvolvimento · Ghost Inc.</p>
 </div>
 
-O Exodus Exexutor está em desenvolvimento.<br>
-A interface desktop é o primeiro componente disponível; a execução de scripts ainda não está implementada.
+Interface desktop em desenvolvimento. A execução de scripts está prevista para uma etapa futura.
 
-```sh
-cd apps/desktop
-npm ci
-npm run dev
-```
-
-Requer Node.js, Rust e as [dependências do Tauri](https://v2.tauri.app/start/prerequisites/).
+[Desenvolvimento](docs/desenvolvimento.md)
