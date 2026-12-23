@@ -4,7 +4,8 @@
   <p>Em desenvolvimento · Ghost Inc.</p>
 </div>
 
-O Exodus está em desenvolvimento. A interface desktop é o primeiro componente disponível; a execução de scripts ainda não está implementada.
+O Exodus Exexutor está em desenvolvimento.
+A interface desktop é o primeiro componente disponível; a execução de scripts ainda não está implementada.
 
 ```sh
 cd apps/desktop
