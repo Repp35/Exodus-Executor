@@ -1,0 +1,82 @@
+:root {
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.18);
+  --shadow-control: 0 1px 4px rgba(0, 0, 0, 0.15);
+  --shadow-float: 0 8px 20px rgba(0, 0, 0, 0.35);
+  --shadow-menu: 0 20px 50px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.45);
+  --light-top: inset 0 1px 0 rgba(233, 240, 255, 0.06);
+  --light-top-faint: inset 0 1px 0 rgba(233, 240, 255, 0.05);
+  --shadow-asset: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+  --light-asset: drop-shadow(
+    0 0 4px rgba(214, 228, 255, 0.1)
+  ); /* AccentLight */
+  --glow-success: 0 0 10px rgba(52, 203, 108, 0.45);
+  --glow-accent: 0 0 10px rgba(143, 113, 247, 0.2);
+}
+@font-face {
+  font-family: Montserrat;
+  src: url("../assets/fonts/Montserrat_400Regular.ttf");
+  font-weight: 400;
+}
+@font-face {
+  font-family: Montserrat;
+  src: url("../assets/fonts/Montserrat_700Bold.ttf");
+  font-weight: 700;
+}
+@font-face {
+  font-family: DMMono;
+  src: url("../assets/fonts/DMMono_400Regular.ttf");
+}
+:root {
+  color-scheme: dark;
+  --panel: #110c1c;
+  --surface: #1d162c;
+  --accent: #8f71f7;
+  --onAccent: var(--text);
+  --light: #d6e4ff;
+  --text: #e9f0ff;
+  --muted: #dce9ff;
+  --outline: #3f3960;
+  --success: #34cb6c;
+  --warning: #f0be1f;
+  --error: #f55757;
+  --button: #2b203f;
+  --field: #1b142a;
+  --readout: #161124;
+  --close: #8a2637;
+  --off: #3a2e4d;
+  --toggle: #9a6efc;
+  --check: #d06ce2;
+  --rail: #271f3a;
+  --fillColor: #ad6efc;
+  --selection: #3d3472;
+  --focus: #b69af7;
+  --pink: #f287bf;
+  --inactive: #6f6a80;
+  --secondary: color-mix(in srgb, var(--muted) 57%, transparent);
+  --section: color-mix(in srgb, var(--muted) 83%, transparent);
+  --divider: color-mix(in srgb, var(--outline) 65%, transparent);
+  --element: color-mix(in srgb, var(--surface) 90%, transparent);
+  --hover: color-mix(in srgb, var(--accent) 15%, transparent);
+  --alpha: 0.97;
+  --blur: blur(12px);
+  --rest: 0.54;
+  --r-panel: 14px;
+  --r-card: 10px;
+  --r-btn: 9px;
+  --r-control: 8px;
+  --pill: 999px;
+  --radius-sm: 5px;
+  --syntax-keyword: #c59aff;
+  --syntax-number: #f7bc8d;
+  --syntax-string: #92e4c4;
+  --syntax-comment: #8f85a7;
+  --syntax-function: #80caff;
+  --syntax-var: #dce9ff;
+  --syntax-type: #f287bf;
+  --mono: DMMono, Consolas, monospace;
+  --desktop:
+    radial-gradient(ellipse at 15% 5%, #594789 0%, transparent 51%),
+    radial-gradient(ellipse at 90% 100%, #42347d 0%, transparent 53%),
+    linear-gradient(145deg, #201832, #151328 55%, #19172d);
+}

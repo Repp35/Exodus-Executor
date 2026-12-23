@@ -1,0 +1,45 @@
+{
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Exodus Executor",
+        "width": 840,
+        "height": 520,
+        "minWidth": 320,
+        "minHeight": 280,
+        "center": true,
+        "resizable": true,
+        "decorations": false,
+        "shadow": false,
+        "transparent": true,
+        "browserAcceleratorKeys": false
+      }
+    ],
+    "security": {
+      "capabilities": [
+        {
+          "identifier": "exodus-window",
+          "windows": [
+            "main"
+          ],
+          "permissions": [
+            "core:window:allow-minimize",
+            "core:window:allow-toggle-maximize",
+            "core:window:allow-start-dragging",
+            "core:window:allow-start-resize-dragging",
+            "core:window:allow-destroy",
+            "core:event:allow-listen",
+            "core:event:allow-unlisten",
+            "core:window:allow-is-maximized",
+            "core:window:allow-unminimize",
+            "core:window:allow-set-icon",
+            "core:image:allow-new",
+            "core:resources:allow-close"
+          ]
+        }
+      ]
+    }
+  }
+}

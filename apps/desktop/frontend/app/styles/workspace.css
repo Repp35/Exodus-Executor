@@ -1,0 +1,516 @@
+.workspace {
+  padding: 9px var(--pad) 10px;
+  overflow: hidden;
+}
+.panes {
+  display: flex;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  position: relative;
+}
+.leftPane,
+.explorer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.leftPane {
+  flex: 1;
+  gap: 6px;
+}
+.strip,
+.files,
+.fileTab,
+.editorStatus,
+.outputHead,
+.explorerHead,
+.searchBar,
+.listTop,
+.savedRow,
+.catalogMeta,
+.catalogActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.strip {
+  height: 32px;
+  flex: none;
+}
+.files {
+  overflow: auto;
+  min-height: 32px;
+  padding: 1px;
+}
+.fileTab {
+  background: var(--field);
+  flex: none;
+  padding: 0 5px 0 9px;
+  height: 28px;
+  gap: 4px;
+  color: var(--secondary);
+}
+.fileTab.current {
+  color: var(--text);
+  background: var(--button);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.fileName,
+.savedName {
+  font-size: 11px;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+}
+.fileName {
+  height: 26px;
+  max-width: 160px;
+}
+.fileName span,
+.treeRow span,
+.savedName span,
+.catalogCard b,
+.desc {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fileName img,
+.treeRow img,
+.savedName img {
+  width: 15px;
+  height: 15px;
+}
+.closeFile {
+  min-width: 20px;
+  height: 20px;
+}
+.closeFile img {
+  width: 12px;
+  height: 12px;
+}
+.dirty .closeFile:not(:hover) img {
+  display: none;
+}
+.dirty .closeFile:not(:hover):after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--pink);
+  border-radius: var(--pill);
+}
+.editor,
+.explorer,
+.output {
+  background: var(--panel);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card), var(--light-top);
+}
+.editor {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  user-select: text;
+  cursor: text;
+}
+.editor .cm-editor {
+  height: 100%;
+  color: var(--text);
+  font-size: 13px;
+}
+.editor .cm-editor.cm-focused {
+  outline: none;
+}
+.editor .cm-scroller {
+  font: 13px/19px var(--mono);
+  overflow: auto;
+}
+.editor .cm-content {
+  padding: 10px 0;
+  caret-color: var(--text);
+}
+.editor .cm-line {
+  padding: 0 16px 0 8px;
+}
+.editor .cm-gutters {
+  background: var(--panel);
+  border: 0;
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 19px;
+}
+.editor .cm-lineNumbers .cm-gutterElement {
+  width: 44px;
+  padding: 0 10px 0 0;
+}
+.editor .cm-activeLine,
+.editor .cm-activeLineGutter {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.editor .cm-activeLineGutter {
+  color: var(--focus);
+}
+.editor .cm-cursor {
+  border-color: var(--text);
+}
+.editor .cm-selectionBackground,
+.editor .cm-focused .cm-selectionBackground {
+  background: var(--selection) !important;
+}
+.editor .cm-panels {
+  background: var(--surface);
+  font:
+    11px Montserrat,
+    sans-serif;
+}
+.editor .cm-search button,
+.editor .cm-search input {
+  background: var(--button);
+  color: var(--text);
+}
+.editorStatus {
+  height: 16px;
+  flex: none;
+  color: var(--secondary);
+  font: 11px var(--mono);
+  padding: 0 5px;
+}
+.editorStatus img {
+  width: 14px;
+  height: 14px;
+}
+.pos {
+  margin-left: auto;
+  white-space: pre;
+}
+.explorer {
+  width: 206px;
+  flex: none;
+  background: var(--element);
+  padding: 0 10px 10px;
+  overflow: hidden;
+}
+.explorerHead {
+  justify-content: space-between;
+  min-height: 38px;
+}
+.explorerHead h3 {
+  padding-left: 4px;
+  font-size: 10px;
+}
+.searchBar {
+  height: 34px;
+  background: var(--panel);
+  flex: 1;
+  padding: 0 10px;
+  gap: 8px;
+}
+.searchBar input {
+  outline: 0;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  user-select: text;
+}
+.searchBar:focus-within {
+  border-color: var(--accent);
+}
+.searchBar img {
+  width: 16px;
+  height: 16px;
+}
+.searchBar input::placeholder {
+  color: var(--secondary);
+}
+.explorer .searchBar {
+  flex: none;
+  height: 28px;
+  font-size: 11px;
+}
+.explorer .searchBar img {
+  width: 14px;
+}
+.tree {
+  overflow: auto;
+  flex: 1;
+  margin-top: 6px;
+}
+.treeHeading,
+.treeRow {
+  width: 100%;
+  justify-content: flex-start;
+  height: 29px;
+  font-size: 11px;
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+}
+.treeHeading {
+  font-weight: 600;
+  padding: 0 4px;
+}
+.treeHeading img {
+  width: 13px;
+  height: 13px;
+}
+.count {
+  margin-left: auto;
+  color: var(--secondary);
+  font-size: 10px;
+}
+.treeEmpty {
+  padding: 4px 0 9px 23px;
+  font-size: 11px;
+  color: var(--secondary);
+}
+.treeRow {
+  padding-left: 20px;
+  color: var(--section);
+  gap: 8px;
+}
+.treeRow.current {
+  background: var(--hover);
+  color: var(--text);
+}
+.treeSection + .treeSection {
+  border-top: 1px solid var(--divider);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.output {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: min(108px, 36%);
+  flex: none;
+}
+.outputHead {
+  height: 30px;
+  padding: 0 8px;
+  background: var(--element);
+  font-size: 11px;
+}
+.outputHead b {
+  margin-right: auto;
+}
+.outputHead img {
+  width: 14px;
+  height: 14px;
+}
+.logs {
+  overflow: auto;
+  padding: 8px 12px;
+  font: 12px/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.logs .info {
+  color: var(--light);
+}
+.logs .warn {
+  color: var(--warning);
+}
+.logs .error {
+  color: var(--error);
+}
+.logs .success {
+  color: var(--success);
+}
+.emptyLog,
+.resultCount,
+.desc {
+  color: var(--secondary);
+  font-size: 11px;
+}
+.listTop {
+  gap: 12px;
+}
+.listTop .btn {
+  height: 34px;
+}
+.savedRow {
+  min-height: 48px;
+  padding: 0 8px;
+  gap: 6px;
+}
+.savedName {
+  font-size: 12px;
+  gap: 10px;
+}
+.handle {
+  cursor: grab;
+  touch-action: none;
+}
+.moving {
+  background: var(--button);
+}
+.target {
+  border-color: var(--accent);
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  grid-column: 1/-1;
+}
+.empty > .asset {
+  width: 34px;
+  height: 34px;
+}
+.catalogGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.catalogCard {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px 6px;
+  gap: 5px;
+  min-height: 137px;
+}
+.catalogMeta {
+  justify-content: space-between;
+  color: var(--secondary);
+  font-size: 10px;
+}
+.catalogIcon {
+  background: var(--hover);
+  border-radius: var(--r-control);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+}
+.catalogCard b {
+  font-size: 14px;
+  line-height: 19px;
+}
+.catalogActions {
+  margin-top: auto;
+  justify-content: space-between;
+  border-top: 1px solid var(--divider);
+  padding-top: 2px;
+}
+.catalogActions button {
+  font-size: 11px;
+}
+.infoPage {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  align-items: start;
+  max-width: 760px;
+  margin: auto;
+}
+.infoPage > * {
+  width: 100%;
+}
+.infoPage .type-Alert .cardline {
+  min-height: 30px;
+}
+.infoPage .type-Alert {
+  margin-bottom: 0;
+}
+.infoPage {
+  padding-block: 7px;
+}
+.infoPage .display {
+  user-select: text;
+  color: var(--section);
+}
+.infoPage .ctitle {
+  font-size: 12px;
+}
+@container win (max-width:660px) {
+  .explorer {
+    position: absolute;
+    z-index: 8;
+    right: 0;
+    bottom: 0;
+    top: 0;
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+  }
+  .catalogGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .infoPage {
+    display: flex;
+  }
+  .infoPage > * {
+    max-width: none;
+  }
+}
+@container win (max-width:480px) {
+  .catalogGrid {
+    grid-template-columns: 1fr;
+  }
+  .resultCount {
+    display: none;
+  }
+  .savedRow {
+    gap: 1px;
+    padding-inline: 3px;
+  }
+  .savedName img {
+    display: none;
+  }
+  .listTop {
+    gap: 6px;
+  }
+  .leftPane {
+    gap: 3px;
+  }
+  .workspace {
+    padding: 5px 9px;
+  }
+  .editorStatus {
+    display: none;
+  }
+}
+.clientState {
+  display: none;
+}
+.clientRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  overflow-wrap: anywhere;
+}
+.clientRow input {
+  accent-color: var(--accent);
+}
+@container win (max-width:660px) {
+  .panes .explorer {
+    position: absolute;
+    z-index: 10;
+  }
+}
+.catalogMeta span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container win (max-height:365px) {
+  .output {
+    height: 48%;
+    min-height: 50px;
+  }
+  .outputHead {
+    height: 23px;
+  }
+  .outputHead .plain {
+    height: 22px;
+  }
+  .logs {
+    padding: 3px 8px;
+  }
+}

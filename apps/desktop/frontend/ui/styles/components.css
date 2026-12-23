@@ -1,0 +1,267 @@
+/* Cartão e grupo: mesmo contorno, raio e fundo. */
+.window :is(.page, .stack, .row:not(.pair)) > .card {
+  border: 1px solid color-mix(in srgb, var(--outline) 54%, transparent);
+  border-radius: var(--r-card);
+  background: var(--wash), var(--glass-card, var(--element));
+  box-shadow: var(--depth-card, var(--shadow-card));
+}
+.window :is(.page, .stack, .row:not(.pair)) > .group {
+  border: 1px solid color-mix(in srgb, var(--outline) 54%, transparent);
+  border-radius: var(--r-card);
+  background: var(--wash), var(--glass-raised, var(--surface));
+  box-shadow: var(--depth-card, var(--shadow-card));
+}
+/* Componente centralizado (Centered: true): o conteúdo do cartão vai para o meio. */
+.window .card.center .cardline {
+  justify-content: center;
+}
+.window .card.center .texts {
+  flex: none;
+  text-align: center;
+}
+.window .card.center .control {
+  width: auto;
+  max-width: 100%;
+}
+.window .card.center .btn.wide {
+  width: auto;
+}
+/* Alerta: o cartão padrão, com o filete da cor do tipo (como o toast). */
+.window :is(.page, .stack, .row:not(.pair)) > .card.type-Alert {
+  background: var(--hover), var(--glass-card, var(--element));
+}
+.window :is(.page, .stack, .row:not(.pair)) > .card.type-Alert.info {
+  border-left: 3px solid var(--accent);
+}
+.window :is(.page, .stack, .row:not(.pair)) > .card.type-Alert.warn {
+  border-left: 3px solid var(--warning);
+}
+.window :is(.page, .stack, .row:not(.pair)) > .card.type-Alert.error {
+  border-left: 3px solid var(--error);
+}
+.window :is(.page, .stack, .row:not(.pair)) > .card.type-Alert.success {
+  border-left: 3px solid var(--success);
+}
+/* Controles: mesmo contorno (1px Outline 54%) e raio 8px. */
+.window :is(.btn, .field, .readonly, .dropdown, .keybind, .toggle, .checkbox, .swatch) {
+  border: 1px solid color-mix(in srgb, var(--outline) 54%, transparent);
+  border-radius: var(--r-control);
+}
+/* Fundo rebaixado (campo) e elevado (botão): o mesmo em todos os controles. */
+.window :is(.field, .readonly, .dropdown, .keybind, .toggle, .checkbox) {
+  background: var(--glass-inset, var(--field));
+  box-shadow: var(--depth-inset, var(--shadow-control));
+}
+.window :is(.btn, .swatch) {
+  background: var(--glass-raised, var(--button));
+  box-shadow: var(--depth-control, var(--shadow-control));
+}
+.window :is(.segmented, .stars) {
+  background: var(--glass-inset, var(--readout));
+  border: 1px solid color-mix(in srgb, var(--outline) 54%, transparent);
+  border-radius: var(--r-control);
+  box-shadow: var(--depth-inset, var(--shadow-control));
+}
+.window .dialog .field {
+  border-radius: var(--r-control);
+}
+/* Botões quietos (cabeçalho do grupo, expandir, segmento): sem contorno em
+   repouso — o contorno aparece no hover, como nas abas. */
+.window :is(.ghead, .expand, .segment) {
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: transparent;
+  box-shadow: none;
+}
+.window .segment {
+  border-radius: var(--radius-sm);
+}
+/* Hover: contorno 72% + wash Accent sobre o fundo. */
+.window :is(.btn, .field, .readonly, .dropdown, .keybind, .toggle, .checkbox, .swatch, .segmented, .stars):hover,
+.window :is(.ghead, .expand, .segment):hover {
+  border-color: color-mix(in srgb, var(--outline) 72%, transparent);
+}
+.window :is(.btn:not(.primary), .swatch):hover {
+  background: var(--hover), var(--glass-raised, var(--button));
+}
+.window :is(.field, .readonly, .dropdown, .keybind, .toggle:not(.on), .checkbox:not(.on), .segmented, .stars):hover {
+  background: var(--hover), var(--glass-inset, var(--field));
+}
+.window :is(.ghead, .expand, .segment:not(.on)):hover {
+  background: var(--hover);
+}
+/* Pressionado: contorno 87% + véu escuro sobre o fundo. */
+.window :is(.btn, .field, .readonly, .dropdown, .keybind, .toggle, .checkbox, .swatch, .segmented, .stars):active,
+.window :is(.ghead, .expand, .segment):active {
+  border-color: color-mix(in srgb, var(--outline) 87%, transparent);
+}
+.window :is(.btn:not(.primary), .swatch):active {
+  background: rgb(0 0 0 / .14), var(--glass-raised, var(--button));
+}
+.window :is(.field, .readonly, .dropdown, .keybind, .toggle:not(.on), .checkbox:not(.on), .segmented, .stars):active {
+  background: rgb(0 0 0 / .14), var(--glass-inset, var(--field));
+}
+.window :is(.ghead, .expand, .segment:not(.on)):active {
+  background: rgb(0 0 0 / .14);
+}
+/* Foco: contorno Accent, igual para todos. */
+.window :is(.btn, .field, .readonly, .dropdown, .keybind, .toggle, .checkbox, .swatch, .segment, .ghead, .expand):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  box-shadow: inset 0 1px 1px #ffffff24;
+}
+.window .card .field:focus {
+  border-color: var(--accent);
+}
+.window .card .field::placeholder {
+  color: var(--muted);
+  opacity: .6;
+}
+/* Ligado: Accent; polegar/marca Text com contorno Outline. */
+.window :is(.toggle.on, .checkbox.on) {
+  background: var(--accent);
+  border-color: color-mix(in srgb, var(--outline) 54%, transparent);
+  box-shadow: inset 0 1px 1px #ffffff24;
+}
+.window .toggle .thumb {
+  background: var(--text);
+  border: 1px solid color-mix(in srgb, var(--outline) 54%, transparent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .4);
+}
+.window .toggle.on .thumb,
+.window .toggle:hover .thumb {
+  box-shadow: 0 1px 3px rgb(0 0 0 / .4);
+}
+.window .checkbox .mark {
+  color: var(--text);
+}
+/* Segmento ligado: Accent. Estrela ligada: Warning, sem fundo. */
+.window .card .segment.on {
+  background: var(--accent) !important;
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--outline) 54%, transparent);
+  box-shadow: inset 0 1px 1px #ffffff24;
+}
+.window .card .stars .segment.on {
+  background: none !important;
+  color: var(--warning);
+  border-color: transparent;
+  box-shadow: none;
+}
+/* Botão primário do diálogo: Accent (o mesmo do segmento ligado). */
+.window .dialog .btn.primary {
+  background: var(--accent) !important;
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--outline) 54%, transparent);
+}
+/* Keybind aguardando tecla: mesmo destaque do foco. */
+.window .btn.keybind.capturing {
+  border-color: var(--accent);
+  box-shadow: inset 0 1px 1px #ffffff24;
+}
+/* Leitura: valor em Text, valor do slider em AccentLight. */
+.window .card :is(.display, .readonly) {
+  color: var(--text);
+}
+.window .card .slider-val {
+  color: var(--light);
+}
+/* Barra de progresso: trilho rebaixado, preenchimento Accent. */
+.window .card .progress {
+  background: var(--glass-inset, var(--field));
+  border: 1px solid color-mix(in srgb, var(--outline) 54%, transparent);
+  box-shadow: var(--depth-inset, var(--shadow-control));
+}
+.window .card .progress i {
+  background: var(--accent);
+}
+/* Slider: trilho Surface, preenchimento Accent, polegar Text com contorno
+   Outline — mesmos estados do toggle/checkbox. */
+.window .card .slider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.window .card .slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border: 1px solid color-mix(in srgb, var(--outline) 54%, transparent);
+  border-radius: var(--pill);
+  background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--fill, 0%), color-mix(in srgb, var(--surface) 88%, transparent) var(--fill, 0%), color-mix(in srgb, var(--surface) 88%, transparent) 100%);
+  box-shadow: var(--depth-inset, var(--shadow-control));
+}
+.window .card .slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -4px;
+  background: var(--text);
+  border: 1px solid color-mix(in srgb, var(--outline) 54%, transparent);
+  border-radius: var(--pill);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .4);
+  cursor: pointer;
+}
+.window .card .slider:hover::-webkit-slider-runnable-track,
+.window .card .slider:focus-visible::-webkit-slider-runnable-track {
+  border-color: color-mix(in srgb, var(--outline) 72%, transparent);
+}
+.window .card .slider:hover::-webkit-slider-thumb,
+.window .card .slider:focus-visible::-webkit-slider-thumb,
+.window .card .slider:active::-webkit-slider-thumb {
+  border-color: color-mix(in srgb, var(--outline) 87%, transparent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .4);
+}
+.window .card .slider::-moz-range-track {
+  height: 8px;
+  border: 1px solid color-mix(in srgb, var(--outline) 54%, transparent);
+  border-radius: var(--pill);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+.window .card .slider::-moz-range-progress {
+  height: 8px;
+  background: var(--accent);
+  border-radius: var(--pill);
+}
+.window .card .slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: var(--text);
+  border: 1px solid color-mix(in srgb, var(--outline) 54%, transparent);
+  border-radius: var(--pill);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .4);
+}
+.window .card .slider:hover::-moz-range-thumb,
+.window .card .slider:focus-visible::-moz-range-thumb {
+  border-color: color-mix(in srgb, var(--outline) 87%, transparent);
+}
+/* Desligado: mesma opacidade em tudo, sem hover/pressionado. */
+.window .card.disabled :is(.btn, .field, .readonly, .dropdown, .keybind, .toggle, .checkbox, .swatch, .segment, .segmented, .stars, .ghead, .expand):hover,
+.window .card.disabled :is(.btn, .field, .readonly, .dropdown, .keybind, .toggle, .checkbox, .swatch, .segment, .segmented, .stars, .ghead, .expand):active {
+  border-color: color-mix(in srgb, var(--outline) 54%, transparent);
+}
+.window .card.disabled :is(.btn:not(.primary), .swatch):hover {
+  background: var(--glass-raised, var(--button));
+}
+.window .card.disabled :is(.field, .readonly, .dropdown, .keybind, .toggle:not(.on), .checkbox:not(.on), .segmented, .stars):hover {
+  background: var(--glass-inset, var(--field));
+}
+.window .card.disabled :is(.ghead, .expand, .segment:not(.on)):hover {
+  background: transparent;
+}
+.window :is(.btn, .field, .toggle, .checkbox):disabled {
+  opacity: .55;
+  cursor: default;
+}
+.window .card.disabled .slider {
+  cursor: default;
+}
+.window .card.disabled .slider:hover::-webkit-slider-runnable-track,
+.window .card.disabled .slider:focus-visible::-webkit-slider-runnable-track {
+  border-color: color-mix(in srgb, var(--outline) 54%, transparent);
+}
+.window .card.disabled .slider::-webkit-slider-thumb {
+  background: var(--muted);
+  box-shadow: none;
+}
+.window .card.disabled .slider::-moz-range-thumb {
+  background: var(--muted);
+  box-shadow: none;
+}

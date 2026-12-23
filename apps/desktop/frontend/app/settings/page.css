@@ -1,0 +1,121 @@
+.settings {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: center;
+  gap: 12px;
+  overflow: hidden;
+  padding: 9px var(--pad) 10px;
+}
+.categories {
+  flex: 0 0 154px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  padding: 8px;
+  border-radius: var(--r-card);
+  background: var(--glass-raised);
+  border: 1px solid var(--edge);
+  box-shadow: var(--depth-card);
+}
+.categoryGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.categoryGroup + .categoryGroup {
+  border-top: 1px solid var(--edge);
+  padding-top: 7px;
+}
+.categoryLabel {
+  padding: 0 7px 3px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--secondary);
+}
+.category {
+  min-height: 28px;
+  flex: none;
+  justify-content: flex-start;
+  padding: 0 8px;
+  gap: 8px;
+  border-radius: var(--r-control);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.category .asset {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.configArea {
+  flex: 1;
+  min-width: 0;
+  max-width: 740px;
+  overflow: auto;
+  padding: 1px 5px 4px 1px;
+  container-type: inline-size;
+}
+.settingsCategory {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 13px;
+  min-width: 0;
+  width: 100%;
+}
+.settingsCategory > .section {
+  min-width: 0;
+  width: 100%;
+  gap: 5px;
+}
+.settingsCategory > .section > h3 {
+  margin: 0 0 2px;
+  padding: 0 2px;
+  font-size: 12px;
+  color: var(--section);
+}
+.settingsCategory .card {
+  min-width: 0;
+}
+.settingsCategory .type-Display .cardline {
+  min-height: 29px;
+}
+@container (min-width: 690px) {
+  .settingsCategory:has(> .section:nth-child(3)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@container win (max-width: 660px) {
+  .settings { flex-direction: column; gap: 6px; }
+  .categories {
+    flex: none;
+    flex-direction: row;
+    width: 100%;
+    gap: 6px;
+    padding: 5px;
+    overflow-x: auto;
+  }
+  .categoryGroup { flex-direction: row; flex: none; align-items: center; }
+  .categoryGroup + .categoryGroup {
+    border-top: none;
+    border-left: 1px solid var(--edge);
+    padding: 0 0 0 6px;
+  }
+  .categoryLabel { padding: 0 4px; }
+  .category { padding-inline: 6px; }
+  .configArea { width: 100%; max-width: none; }
+}
+@container (max-width: 460px) {
+  .settingsCategory .row { flex-wrap: wrap; }
+  .settingsCategory .row > * { flex: 1 1 130px; }
+}
+
+@container (min-width: 575px) {
+  .settingsCategory[data-category="Aparência"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}

@@ -1,0 +1,328 @@
+.window:not(.still)
+  :is(
+    .toggle,
+    .checkbox,
+    .segment,
+    .win-btn,
+    .menuItem,
+    .swatch,
+    .tab,
+    .btn,
+    .foot,
+    .plain
+  ) {
+  transition:
+    background-color 0.24s ease,
+    color 0.2s ease,
+    border-color 0.18s ease,
+    box-shadow 0.2s ease;
+}
+
+.window
+  .card
+  :is(.toggle, .checkbox, .segment, .swatch, .btn):is(.on, :focus-visible),
+.window .dialog .btn.primary {
+  box-shadow:
+    inset 0 1px 1px #ffffff26,
+    inset 0 -1px 2px #0001;
+}
+
+.window .card .toggle .thumb {
+  box-shadow:
+    0 1px 2px #0003,
+    inset 0 1px 1px #fff4;
+}
+
+.window .sliding {
+  position: relative;
+  isolation: isolate;
+}
+
+.window .sliding .segment {
+  flex: 1 0 0;
+  min-width: 0;
+  padding: 0 5px;
+  z-index: 1;
+}
+
+.window .card .sliding .segment.on {
+  background: transparent !important;
+  box-shadow: none;
+}
+
+.selectionBar {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  height: 26px;
+  background: var(--accent);
+  border-radius: var(--radius-sm, 6px);
+  box-shadow: inset 0 1px 1px #fff3;
+  pointer-events: none;
+}
+
+.window:not(.still) > .content {
+  transition: filter 0.25s ease;
+}
+
+.window.modalOpen > .content {
+  filter: blur(calc(6px * var(--blur-strength, 1)));
+}
+
+.window.modalOpen > .toast {
+  visibility: hidden;
+}
+
+.window .backdrop {
+  background: rgb(0 0 0 / 0.18);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.window .backdrop .dialog {
+  background: color-mix(in srgb, var(--glass-overlay-color) 66%, transparent);
+  -webkit-backdrop-filter: blur(calc(18px * var(--blur-strength, 1)))
+    saturate(120%);
+  backdrop-filter: blur(calc(18px * var(--blur-strength, 1))) saturate(120%);
+}
+
+.window .dialog > * {
+  flex-shrink: 0;
+}
+
+.window .toast {
+  overflow: hidden;
+  z-index: 65;
+}
+
+.timeLeft {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  transform-origin: left;
+  background: var(--accent);
+}
+
+.window .toast.success .timeLeft {
+  background: var(--success);
+}
+
+.window .toast.warn .timeLeft {
+  background: var(--warning);
+}
+
+.window .toast.error .timeLeft {
+  background: var(--error);
+}
+
+.window .picker {
+  width: min(368px, 94%);
+}
+
+.spectrum {
+  position: relative;
+  height: clamp(110px, 30vh, 170px);
+  border-radius: 11px;
+  cursor: crosshair;
+  touch-action: none;
+  background:
+    linear-gradient(transparent, #000),
+    linear-gradient(to right, white, transparent), var(--tone);
+  box-shadow: inset 0 0 0 1px #fff2;
+}
+
+.cursor {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border: 2px solid white;
+  box-shadow:
+    0 0 0 1px #0006,
+    0 1px 4px #0006;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.hue {
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  margin: 4px 0;
+  cursor: pointer;
+  border-radius: 10px;
+  background: linear-gradient(to right, red, #ff0, lime, cyan, blue, #f0f, red);
+}
+
+.hue::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow: 0 1px 4px #0007;
+}
+
+.channels {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(3, 1fr);
+  gap: 6px;
+}
+
+.channels label {
+  font-size: 10px;
+  color: var(--secondary);
+  min-width: 0;
+}
+
+.window .dialog .channels .field {
+  margin-top: 5px;
+  padding: 0 5px;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font: 12px monospace;
+}
+
+.channels input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.comparison,
+.recent {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.recent:empty {
+  display: none;
+}
+
+.sample {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--edge-bright);
+  border-radius: 8px;
+}
+
+.values {
+  margin-left: auto;
+  font-size: 11px;
+}
+
+.window .dialog .actions {
+  flex-wrap: wrap;
+}
+
+.window .win-btn[aria-pressed="true"] {
+  background: var(--hover);
+}
+
+.window .win-btn[aria-pressed="true"] .asset {
+  display: none;
+}
+
+.window .win-btn[aria-pressed="true"]::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border: 1px solid currentColor;
+  box-shadow:
+    2px -2px 0 -1px var(--surface),
+    2px -2px 0 currentColor;
+  border-radius: 2px;
+}
+
+.native .window.viewport.maximized .edge {
+  display: none;
+}
+
+.native .window.viewport {
+  border-radius: 0;
+}
+
+.window.still * {
+  transition: none !important;
+}
+
+
+.window .win-btn:not(:hover)[aria-pressed="false"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.window:not(.still) .win-btn .asset {
+  transition: transform 0.2s ease;
+}
+
+.window .win-btn:hover .asset {
+  transform: scale(1.12);
+}
+
+.window .win-btn:active .asset {
+  transform: scale(0.9);
+}
+
+.window .card .sliding .segment {
+  white-space: nowrap;
+}
+
+.window .toast {
+  max-width: calc(100% - 24px);
+}
+
+
+.window .menu {
+  width: min(226px, 95%);
+}
+
+.window:not(.still) .dropdown .chev {
+  transition: transform 0.25s ease;
+}
+
+.window .dropdown[aria-expanded="true"] .chev {
+  transform: rotate(180deg);
+}
+
+.window .menuItem .asset {
+  flex: none;
+}
+
+.window .menuItem {
+  gap: 8px;
+}
+
+
+/* Scale only the client area, preserving the native window geometry. */
+.window > .content {
+  zoom: var(--ui-scale, 1);
+  width: 100%;
+  height: 100%;
+}
+
+.window > .backdrop > .dialog,
+.window > .toast {
+  zoom: var(--ui-scale, 1);
+}
+
+.window:not(.still)
+  :is(
+    .toggle,
+    .checkbox,
+    .segment,
+    .win-btn,
+    .menuItem,
+    .swatch,
+    .tab,
+    .btn,
+    .foot,
+    .plain
+  ) {
+  transition-duration:
+    calc(0.24s / var(--motion-rate, 1)), calc(0.2s / var(--motion-rate, 1)),
+    calc(0.18s / var(--motion-rate, 1)), calc(0.2s / var(--motion-rate, 1));
+}

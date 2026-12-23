@@ -1,0 +1,101 @@
+.fileHeader,
+.photoButtons,
+.scriptTools {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.photoError:empty {
+  display: none;
+}
+.window .scriptForm {
+  width: min(500px, 96%);
+}
+.fileFields {
+  flex: 1;
+  min-width: 0;
+}
+.fileFields .field {
+  width: 100%;
+}
+.photoButtons {
+  margin-top: 5px;
+}
+.photoButtons .btn {
+  padding: 0 9px;
+  font-size: 11px;
+}
+.photoError {
+  color: var(--error);
+}
+.window .dialog .sourceText {
+  font: 13px/1.5 monospace;
+  resize: vertical;
+  height: 158px;
+  width: 100%;
+  padding: 10px;
+  white-space: pre;
+  user-select: text;
+}
+.window .dialog .saveAs {
+  margin-right: auto;
+  gap: 5px;
+  padding: 0 9px;
+}
+.savedName img.savedCover {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  object-fit: cover;
+  flex: none;
+}
+#page-search .catalogGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 315px), 1fr));
+}
+#page-search .catalogCard {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+  padding: 10px 12px;
+}
+.catalogCard .preview {
+  width: 100%;
+  min-width: 0;
+}
+.scriptTools {
+  border-top: 1px solid var(--edge);
+  padding-top: 6px;
+  gap: 5px;
+}
+.scriptTools .plain {
+  height: 29px;
+  width: 34px;
+  border-radius: 7px;
+}
+.scriptTools .playCover {
+  margin: 0 0 0 auto;
+  background: var(--glass-active);
+}
+.window .scriptForm .fileFields input {
+  min-width: 0;
+}
+.window .dialog .fileHeader .cover {
+  width: 72px;
+  height: 72px;
+}
+@container win (max-width:470px) {
+.savedName img.savedCover {
+    width: 25px;
+    height: 25px;
+  }
+.window .scriptForm .actions {
+    gap: 5px;
+  }
+.window .scriptForm .actions button {
+    padding-inline: 7px;
+  }
+}
+.editor .cm-editor {
+  font-size: var(--editor-font-size, 13px);
+}

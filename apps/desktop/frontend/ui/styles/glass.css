@@ -1,0 +1,775 @@
+/* Glass depth, palette overrides and motion surfaces. All sizes remain in spec/layout. */
+:root {
+  --alpha: 0.7;
+  /* Hierarquia de vidro: janela 70% (aprovado); cada superfície é um
+     degrau mais opaca que o fundo — topbar/editor no topo, embutidos
+     no nível mais baixo, sempre acima do fundo. */
+  --glass-tint-header: 44%;
+  --glass-tint-raised: 38%;
+  --glass-tint-card: 34%;
+  --glass-tint-nav: 30%;
+  --glass-tint-inset: 28%;
+  --glass-tint-editor: 44%;
+  --glass-tint-nested: 30%;
+  --glass-overlay-tint: 58%;
+  --glass-radius: 22px;
+  --glass-surface-radius: max(0px,calc(var(--glass-radius) - 1px));
+  --blur: blur(var(--glass-radius)) saturate(135%);
+  --glass-surface-blur: blur(calc(var(--glass-surface-radius) + 3px));
+  --glass-saturation: 135%;
+  --glass-brightness: 100%;
+  --glass-level: 1;
+  --desktop:
+    linear-gradient(128deg, #22104755, #14224a24 44%, #10042466),
+    url("../assets/photos/0.jpg") center 53%/cover no-repeat;
+  --glass-base: 17 12 30;
+  --glass-header-color: #302644;
+  --glass-raised-color: #322741;
+  --glass-card-color: #362b4a;
+  --glass-inset-color: #100d20;
+  --glass-editor-color: #100b1e;
+  --glass-nav-color: #2a213d;
+  --glass-overlay-color: #211a33;
+  --glass-active: color-mix(in srgb, var(--accent) 74%, #332548);
+  --active-text: #fff;
+  --edge: #c5b6ed28;
+  --edge-bright: #d6c5ff4d;
+  --edge-inset: #b3a1db21;
+  --secondary: #e2d9f5d9;
+  --section: #eee8ff;
+  --syntax-comment: #aaa1c5;
+  --asset-tint: url(#exodus-tint-blue);
+  --asset-shadow: drop-shadow(0 1px 2px #09041f45);
+  --depth-card: 0 3px 9px #07031728, inset 0 1px 0 rgba(233, 240, 255, 0.1);
+  --depth-control: 0 2px 4px #07031724;
+  --depth-inset: inset 0 1px 4px #07031722, 0 1px 3px #07031712;
+  --depth-active: 0 2px 7px #0a042344, inset 0 1px 0 rgba(233, 240, 255, 0.18);
+  --depth-modal: 0 12px 34px #0006, inset 0 1px 0 rgba(233, 240, 255, 0.14);
+  --depth-header: 0 3px 9px #07031728, inset 0 1px 0 rgba(233, 240, 255, 0.12);
+  --wash: linear-gradient(145deg, #ffffff09 0%, #ffffff02 55%, transparent);
+  --scrim: #07041380;
+  --knob: #f4efff;
+  --toggle: #9d82ec;
+  --art-alpha: 0;
+}
+
+.native,
+.native body {
+  background: transparent;
+  color-scheme: normal;
+}
+
+.window,
+.taskbar,
+.window :is(.card, .group, .titlebar, .dialog) :is(.btn, .win-btn, .field, .readonly, .dropdown, .keybind, .toggle, .checkbox) {
+  --glass-header: color-mix(in srgb, var(--glass-header-color) var(--glass-tint-header), transparent);
+  --glass-raised: color-mix(in srgb, var(--glass-raised-color) var(--glass-tint-raised), transparent);
+  --glass-card: color-mix(in srgb, var(--glass-card-color) var(--glass-tint-card), transparent);
+  --glass-inset: color-mix(in srgb, var(--glass-inset-color) var(--glass-tint-inset), transparent);
+  --glass-editor: color-mix(in srgb, var(--glass-editor-color) var(--glass-tint-editor), transparent);
+  --glass-nav: color-mix(in srgb, var(--glass-nav-color) var(--glass-tint-nav), transparent);
+  --glass-overlay: color-mix(in srgb, var(--glass-overlay-color) var(--glass-overlay-tint), transparent);
+}
+
+.window {
+  color: var(--text);
+  --blur: blur(calc(var(--glass-radius) * var(--glass-level)))
+    saturate(calc(100% + (var(--glass-saturation) - 100%) * var(--glass-level)))
+    brightness(calc(100% + (var(--glass-brightness) - 100%) * var(--glass-level)));
+  --glass-surface-blur: blur(calc(var(--glass-surface-radius) * var(--glass-level)));
+  --hover: color-mix(in srgb, var(--accent) 15%, transparent);
+  --element: color-mix(in srgb, var(--surface) 24%, transparent);
+  --light-top: 0 0 0 transparent;
+  --light-top-faint: 0 0 0 transparent;
+  --glow-accent: 0 0 0 transparent;
+  --shadow-card: var(--depth-card);
+  --shadow-control: var(--depth-control);
+  --shadow-float: var(--depth-modal);
+  --glass-active: color-mix(in srgb, var(--accent) 74%, #332548);
+  --fillColor: color-mix(in srgb, var(--accent) 85%, #fff);
+  --toggle: color-mix(in srgb, var(--accent) 82%, #fff);
+  background:
+    linear-gradient(132deg, #ffffff0b, transparent 48%, #0000000d),
+    rgb(var(--glass-base) / var(--alpha));
+  border: 1px solid var(--edge-bright);
+  box-shadow: 0 20px 52px #08031e55, inset 0 1px 0 rgba(233, 240, 255, 0.14);
+  border-radius: 20px;
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+
+.native .window {
+  box-shadow: inset 0 1px 0 rgba(233, 240, 255, 0.14);
+}
+
+.window .content {
+  position: relative;
+  isolation: isolate;
+}
+
+.window .content::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: calc(var(--art-alpha) * var(--themeImageAlpha, 1));
+  background: var(--theme-art, none) right bottom / contain no-repeat;
+}
+
+.window .logo {
+  opacity: var(--themeImageAlpha, 1);
+  filter: var(--asset-shadow);
+}
+
+/* Distinct raised, recessed and active levels. */
+.window :is(.titlebar, .group) {
+  background: var(--wash), var(--glass-raised);
+  border: 1px solid var(--edge);
+  box-shadow: var(--depth-card);
+}
+
+.window .titlebar {
+  background: var(--wash), var(--glass-header);
+  border-color: var(--edge);
+  box-shadow: var(--depth-header);
+}
+
+.window :is(.card, .pair) {
+  background: var(--wash), var(--glass-card);
+  border: 1px solid var(--edge);
+  box-shadow: var(--depth-card);
+}
+
+.window :is(.card, .group, .titlebar, .dialog) :is(.btn, .win-btn, .field, .readonly, .dropdown, .keybind, .toggle, .checkbox) {
+  /* Controles embutidos: um degrau abaixo do cartão que os contém, mas
+     acima do fundo — antes eram 18% e sumiam no vidro. */
+  --glass-tint-header: var(--glass-tint-nested);
+  --glass-tint-raised: var(--glass-tint-nested);
+  --glass-tint-card: var(--glass-tint-nested);
+  --glass-tint-nav: var(--glass-tint-nested);
+  --glass-tint-inset: var(--glass-tint-nested);
+  --glass-tint-editor: var(--glass-tint-nested);
+}
+
+.window .pair > .card {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+.window :is(.group .card, .children .card) {
+  box-shadow: 0 1px 3px #0002;
+}
+
+.window :is(.tab, .win-btn, .btn, .segmented) {
+  background: var(--wash), var(--glass-nav);
+  border: 1px solid var(--edge);
+  box-shadow: var(--depth-control);
+}
+
+.window .tab {
+  border-radius: 12px;
+}
+
+.window :is(.tab:not(.active), .win-btn:not(:hover)) {
+  border-color: transparent;
+  background: var(--glass-nav);
+  box-shadow: 0 1px 3px #00000012;
+}
+
+.window :is(.tab:not(.active), .win-btn, .btn:not(.primary)):hover {
+  background: var(--hover);
+  border-color: var(--edge);
+}
+
+.window .rail {
+  padding-bottom: 3px;
+}
+
+.window .tabbar {
+  padding: 4px 2px 5px;
+}
+
+.window
+  :is(.tab.active, .segment.on, .primary) {
+  background: color-mix(in srgb, var(--glass-active) 76%, transparent) !important;
+  color: var(--active-text);
+  border: 1px solid var(--edge);
+  box-shadow: var(--depth-active);
+}
+
+.window .tab.active {
+  font-weight: 700;
+}
+
+.window
+  :is(.field, .readonly, .keybind, .dropdown, .segmented, .stars) {
+  background: var(--glass-inset);
+  border: 1px solid var(--edge-inset);
+  box-shadow: var(--depth-inset);
+}
+
+.window .field:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.window .menuItem.selected {
+  background: var(--selection);
+  border: 1px solid var(--edge);
+}
+
+.window .menuItem:not(.selected):hover {
+  background: var(--hover);
+}
+
+.window .bottombar .foot:not(.execute):hover,
+.window .plain:hover {
+  background: var(--hover);
+  border-radius: 8px;
+}
+
+.window .footer-line {
+  background: var(--edge);
+}
+
+/* White artwork as the neutral source; tint only marked monochrome icons. */
+.window .asset {
+  filter: var(--asset-shadow);
+}
+
+.asset.tint {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+}
+
+.asset.tint .asset-source {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: var(--asset-tint);
+  pointer-events: none;
+}
+
+:where(.btn, .plain) > .asset.tint {
+  width: 16px;
+  height: 16px;
+}
+
+:where(.mark) > .asset.tint {
+  width: 16px;
+  height: 16px;
+}
+
+/* Controls use a dark recessed track and a raised thumb with a fine highlight. */
+.window :is(.toggle, .checkbox) {
+  border: 1px solid var(--edge-inset);
+  background: var(--glass-inset);
+  box-shadow: var(--depth-inset);
+}
+
+.window .toggle {
+  width: 44px;
+  height: 22px;
+}
+
+.window .toggle.on,
+.window .checkbox.on {
+  background: var(--toggle);
+  border-color: var(--edge);
+  box-shadow: var(--depth-control);
+}
+
+.window .thumb {
+  background: var(--knob);
+  width: 16px;
+  height: 16px;
+  left: 1px;
+  top: 2px;
+  box-shadow: 0 2px 3px #0004;
+}
+
+.window .checkbox {
+  border-radius: 7px;
+}
+
+.window .checkbox .mark {
+  color: var(--active-text);
+}
+
+.window .slider {
+  height: 25px;
+  top: 28px;
+}
+
+.window .type-Slider:has(.cdesc) .slider {
+  top: 38px;
+}
+
+.window .slider::-webkit-slider-runnable-track {
+  height: 8px;
+  background: linear-gradient(
+    to right,
+    var(--fillColor) 0%,
+    var(--fillColor) var(--fill),
+    var(--rail) var(--fill),
+    var(--rail) 100%
+  );
+  box-shadow: var(--depth-inset);
+  border-radius: 99px;
+}
+
+.window .slider::-webkit-slider-thumb {
+  height: 16px;
+  width: 16px;
+  margin-top: -4px;
+  background: var(--knob);
+  border: 1px solid #ffffff55;
+  box-shadow: 0 2px 4px #0004;
+}
+
+.window .slider::-moz-range-track {
+  height: 8px;
+  background: var(--rail);
+  border-radius: 99px;
+  box-shadow: var(--depth-inset);
+}
+
+.window .slider::-moz-range-progress {
+  height: 8px;
+  background: var(--fillColor);
+  border-radius: 99px;
+}
+
+.window .slider::-moz-range-thumb {
+  height: 14px;
+  width: 14px;
+  background: var(--knob);
+  border: 1px solid #fff9;
+  border-radius: 99px;
+  box-shadow: 0 2px 4px #0005;
+}
+
+.window .swatch {
+  border: 1px solid var(--edge-bright);
+  border-radius: 8px;
+  box-shadow: var(--depth-control);
+}
+
+.window .progress {
+  box-shadow: var(--depth-inset);
+  overflow: hidden;
+}
+
+.window .progress i {
+  background: var(--fillColor);
+}
+
+.window .segment {
+  box-shadow: none;
+  border: 1px solid transparent;
+}
+
+.window .segment.on {
+  box-shadow: var(--depth-control);
+}
+
+.window .stars .segment.on {
+  color: var(--accent);
+  border-color: transparent;
+  background: none !important;
+  box-shadow: none;
+}
+
+.window :is(.readonly, .slider-val) {
+  font-variant-numeric: tabular-nums;
+}
+
+.window :is(.locked, .disabled) {
+  box-shadow: none;
+}
+
+/* Overlays float above the hierarchy, with a stronger surface and soft depth. */
+.window .backdrop {
+  background: var(--scrim);
+  backdrop-filter: var(--glass-surface-blur);
+  -webkit-backdrop-filter: var(--glass-surface-blur);
+}
+
+.window :is(.dialog, .menu, .toast),
+.taskbar {
+  background: var(--wash), var(--glass-overlay);
+  border: 1px solid var(--edge-bright);
+  box-shadow: var(--depth-modal);
+  backdrop-filter: var(--glass-surface-blur);
+  -webkit-backdrop-filter: var(--glass-surface-blur);
+}
+
+.window .dialog {
+  width: min(380px, 94%);
+  min-height: 0;
+  padding: 20px;
+  border-radius: 19px;
+  gap: 12px;
+}
+
+.window .dialog h2 {
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.window .dialog p {
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.window .dialog .actions {
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+  margin-top: 6px;
+}
+
+.window .dialog .actions button {
+  height: 34px;
+}
+
+.window .dialog .danger {
+  background: #b94f61 !important;
+  color: white;
+  border-color: #e7838d35;
+  box-shadow: var(--depth-control);
+}
+
+.window .menu {
+  border-radius: 12px;
+  max-height: min(240px, 75%);
+  padding: 5px;
+}
+
+.window .menuItem {
+  border: 1px solid transparent;
+  border-radius: 7px;
+  height: 33px;
+}
+
+.window .toast {
+  border-radius: 12px;
+  border-left: 3px solid var(--accent);
+}
+
+.window .toast.warn {
+  border-left-color: var(--warning);
+}
+
+.window .toast.success {
+  border-left-color: var(--success);
+}
+
+.window .toast.error {
+  border-left-color: var(--error);
+}
+
+.window .status-dot {
+  outline: 1px solid #fff2;
+}
+
+.window
+  :is(.tab, .btn, .foot, .win-btn, .plain) {
+  position: relative;
+  overflow: hidden;
+}
+
+.glassBubble {
+  position: absolute;
+  pointer-events: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  margin: -22px;
+  background: radial-gradient(closest-side, #ffffff15, #ffffff08 75%, transparent);
+}
+
+.native .window.viewport .edge {
+  display: block;
+}
+
+/* Radial theme transition: complementary masks prevent stacked glass opacity. */
+.window.theme-in {
+  --theme-mask: radial-gradient(
+    circle at var(--themeX) var(--themeY),
+    black calc(var(--themeRadius) - 1px),
+    transparent calc(var(--themeRadius) + 1px)
+  );
+  mask-image: var(--theme-mask);
+  -webkit-mask-image: var(--theme-mask);
+}
+
+.window.theme-out {
+  --theme-mask: radial-gradient(
+    circle at var(--themeX) var(--themeY),
+    transparent calc(var(--themeRadius) - 1px),
+    black calc(var(--themeRadius) + 1px)
+  );
+  mask-image: var(--theme-mask);
+  -webkit-mask-image: var(--theme-mask);
+}
+
+.theme-snapshot,
+.theme-snapshot * {
+  pointer-events: none !important;
+}
+
+.theme-snapshot {
+  user-select: none;
+}
+
+/* Neutral Dark. All decorative colors are grayscale. */
+.window[data-theme="Escuro"] {
+  --glass-base: 0 0 0;
+  --glass-brightness: 65%;
+  --glass-saturation: 0%;
+  --glass-header-color: #101010;
+  --glass-raised-color: #101010;
+  --glass-card-color: #171717;
+  --glass-inset-color: #070707;
+  --glass-editor-color: #030303;
+  --glass-nav-color: #141414;
+  --glass-overlay-color: #101010;
+  --glass-active: #333333;
+  --active-text: #fff;
+  --edge: #ffffff1f;
+  --edge-bright: #ffffff3d;
+  --edge-inset: #ffffff18;
+  --panel: #050505;
+  --surface: #141414;
+  --button: #1c1c1c;
+  --field: #0c0c0c;
+  --readout: #101010;
+  --text: #f5f5f5;
+  --muted: #d3d3d3;
+  --secondary: #c1c1c1;
+  --section: #f1f1f1;
+  --light: #fff;
+  --outline: #555;
+  --inactive: #777;
+  --divider: #ffffff26;
+  --off: #242424;
+  --rail: #2b2b2b;
+  --toggle: #4a4a4a;
+  --check: #555555;
+  --fillColor: #b6b6b6;
+  --selection: #333333;
+  --focus: #dedede;
+  --pink: #e0e0e0;
+  --knob: #f5f5f5;
+  --syntax-keyword: #fff;
+  --syntax-string: #c8c8c8;
+  --syntax-number: #d2d2d2;
+  --syntax-comment: #888;
+  --syntax-function: #dedede;
+  --syntax-var: #ececec;
+  --syntax-type: #bcbcbc;
+  --asset-tint: brightness(1);
+  --asset-shadow: drop-shadow(0 1px 2px #0006);
+  --depth-active: 0 2px 7px #0004, inset 0 1px 0 #ffffff18;
+  --glow-accent: 0 0 0 transparent;
+  --scrim: #0009;
+}
+
+/* Neutral Light. White icons sit on a charcoal backing for readable contrast. */
+.window[data-theme="Claro"] {
+  color-scheme: light;
+  --glass-base: 246 246 246;
+  --glass-saturation: 0%;
+  --glass-header-color: #ffffff;
+  --glass-raised-color: #f5f5f5;
+  --glass-card-color: #ffffff;
+  --glass-inset-color: #e2e2e2;
+  --glass-editor-color: #f6f6f6;
+  --glass-nav-color: #e7e7e7;
+  --glass-overlay-color: #fbfbfb;
+  --glass-active: #454545;
+  --active-text: #fff;
+  --edge: #12121219;
+  --edge-bright: #35353532;
+  --edge-inset: #16161619;
+  --panel: #f5f5f5;
+  --surface: #fafafa;
+  --button: #dedede;
+  --field: #e7e7e7;
+  --readout: #ededed;
+  --text: #181818;
+  --muted: #333;
+  --secondary: #4d4d4d;
+  --section: #222;
+  --light: #222;
+  --outline: #999;
+  --inactive: #777;
+  --divider: #0002;
+  --off: #c8c8c8;
+  --rail: #bdbdbd;
+  --toggle: #555;
+  --check: #555;
+  --fillColor: #595959;
+  --selection: #d6d6d6;
+  --focus: #4d4d4d;
+  --pink: #444;
+  --knob: #fff;
+  --success: #17673d;
+  --warning: #8a5506;
+  --error: #ac263a;
+  --syntax-keyword: #151515;
+  --syntax-string: #555;
+  --syntax-number: #333;
+  --syntax-comment: #737373;
+  --syntax-function: #3d3d3d;
+  --syntax-var: #222;
+  --syntax-type: #484848;
+  --asset-tint: brightness(1);
+  --asset-shadow: drop-shadow(0 1px 2px #0002);
+  --depth-card: 0 3px 9px #00000014, inset 0 1px 0 #ffffff20;
+  --depth-control: 0 2px 4px #00000015;
+  --depth-inset: inset 0 1px 4px #00000010, 0 1px 3px #0000000a;
+  --depth-active: 0 2px 7px #0003;
+  --depth-modal: 0 12px 34px #0004;
+  --wash: linear-gradient(145deg, #ffffff18, #ffffff04);
+  --scrim: #17171766;
+  --glow-accent: 0 0 0 transparent;
+}
+
+.window[data-theme="Claro"] .asset.tint {
+  background: #626262b8;
+  border-radius: 5px;
+  padding: 2px;
+}
+
+.window[data-theme="Claro"]
+  :is(.tab.active, .primary, .segment.on)
+  .asset.tint {
+  background: #ffffff23;
+}
+
+.window[data-theme="Claro"] .asset.tint.chev {
+  padding: 1px;
+}
+
+.window[data-theme="Claro"] .logo {
+  background: none;
+}
+
+/* Kawaii uses the same dark glass depth with a restrained blush palette. */
+.window[data-theme="Kawaii"] {
+  --glass-base: 35 24 38;
+  --glass-header-color: #493344;
+  --glass-raised-color: #42303d;
+  --glass-card-color: #4a3546;
+  --glass-inset-color: #211622;
+  --glass-editor-color: #251b2a;
+  --glass-nav-color: #443042;
+  --glass-overlay-color: #382838;
+  --glass-active: #976680;
+  --active-text: #fff7fb;
+  --edge: #e6b6d12b;
+  --edge-bright: #f3c5df45;
+  --edge-inset: #e6b6d120;
+  --panel: #261a29;
+  --surface: #413040;
+  --button: #50384b;
+  --field: #302333;
+  --readout: #302333;
+  --text: #faedf4;
+  --muted: #f0d8e6;
+  --secondary: #e4c9dad0;
+  --section: #f5d8e8;
+  --light: #f3c9de;
+  --outline: #84667c;
+  --inactive: #8c7685;
+  --divider: #e6b6d124;
+  --off: #5b4858;
+  --rail: #634d60;
+  --toggle: #aa7894;
+  --check: #b1849e;
+  --fillColor: #c996b3;
+  --selection: #68495f;
+  --focus: #e7b8d0;
+  --pink: #e7b8d0;
+  --knob: #fbe6f1;
+  --syntax-keyword: #e7b9da;
+  --syntax-string: #b2dcca;
+  --syntax-number: #e7c19f;
+  --syntax-comment: #b8a1b3;
+  --syntax-function: #d6c3ed;
+  --syntax-var: #f6e5ed;
+  --syntax-type: #e8b5d0;
+  --asset-tint: url(#exodus-tint-pink);
+  --depth-card: 0 3px 9px #1c0b2028, inset 0 1px 0 rgba(233, 240, 255, 0.1);
+  --depth-active: 0 2px 7px #1c0b203b, inset 0 1px 0 rgba(233, 240, 255, 0.18);
+  --scrim: #1b101dc0;
+  --glow-accent: 0 0 0 transparent;
+  --theme-art: url("../assets/themes/natsuki-kawaii.webp");
+  --art-alpha: 0.16;
+}
+
+.window[data-theme="Kawaii"] .title::after {
+  content: "";
+  display: inline-block;
+  margin-left: 5px;
+  width: 11px;
+  height: 10px;
+  background: var(--accent);
+  clip-path: polygon(
+    50% 100%,
+    8% 52%,
+    0 30%,
+    5% 13%,
+    18% 2%,
+    34% 2%,
+    50% 18%,
+    66% 2%,
+    82% 2%,
+    95% 13%,
+    100% 30%,
+    92% 52%
+  );
+}
+@container win (max-width:480px) {
+
+  .window .tab {
+    padding: 0 5px;
+    font-size: 10px;
+  }
+
+  .window .tabbar {
+    gap: 3px;
+  }
+}
+
+.window .btn:focus-visible,
+.window .tab:focus-visible {
+  outline-offset: 2px;
+}
+
+.window .dialog h2 {
+  padding-bottom: 1px;
+}
+
+.window .dialog .field {
+  min-height: 32px;
+  border-radius: 9px;
+}
+
+
+/* Keep original artwork, only reduce saturation in the neutral palettes. */
+.window:is([data-theme="Escuro"], [data-theme="Claro"]) .logo {
+  filter: saturate(0%) var(--asset-shadow);
+}
+
+/* Logo do Kawaii com 30% a menos de saturação; a arte do fundo não muda. */
+.window[data-theme="Kawaii"] .logo {
+  filter: saturate(0.7) var(--asset-shadow);
+}

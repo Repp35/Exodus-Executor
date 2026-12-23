@@ -1,0 +1,21 @@
+{
+  "productName": "Exodus",
+  "version": "0.1.0",
+  "identifier": "com.ghostinc.exodus",
+  "build": {
+    "frontendDist": "../dist",
+    "beforeDevCommand": "node scripts/stage.mjs",
+    "beforeBuildCommand": "node scripts/stage.mjs"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": []
+  },
+  "bundle": {
+    "active": true,
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico"
+    ]
+  }
+}

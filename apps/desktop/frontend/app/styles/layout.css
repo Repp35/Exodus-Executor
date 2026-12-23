@@ -1,0 +1,60 @@
+.catalogCard,
+.fileTab,
+.searchBar,
+.editor,
+.explorer,
+.output {
+  --strokeAlpha: var(--rest);
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--outline) calc(var(--strokeAlpha) * 100%),
+      transparent
+    );
+  box-shadow: var(--shadow-control), var(--light-top);
+  border-radius: var(--r-control);
+}
+.treeRow:hover,
+.category:hover {
+  background: var(--hover);
+}
+.foot.execute,
+.foot.terminal {
+  padding: 0 10px;
+  background: var(--button);
+  box-shadow: var(--light-top);
+}
+.foot.execute {
+  background: var(--selection);
+  font-weight: 600;
+}
+.foot.execute img {
+  width: 19px;
+  height: 19px;
+}
+.foot.terminal img {
+  width: 16px;
+}
+.content .editor,
+.content .categories,
+.content .files,
+.content .searchBar {
+  position: relative;
+  z-index: 3;
+}
+.content .explorer {
+  z-index: 8;
+}
+.catalogCard {
+  position: relative;
+  border-radius: var(--r-card);
+  background: var(--element);
+  box-shadow: var(--shadow-card), var(--light-top);
+  min-width: 0;
+}
+@container win (max-width:590px) {
+.foot.terminal,
+.foot.execute {
+    padding: 0 3px;
+  }
+}

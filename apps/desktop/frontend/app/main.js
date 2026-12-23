@@ -1,0 +1,45 @@
+window.mountExodus = async () => {
+  try {
+    const invoke = window.__TAURI__?.core?.invoke;
+    if (invoke) {
+      const saved = await invoke("get_ui_options");
+      if (saved && typeof saved === "object") {
+        const key = "Exodus Executor";
+        let current = {};
+        try {
+          current = JSON.parse(localStorage.getItem(key) || "{}") || {};
+        } catch {}
+        localStorage.setItem(key, JSON.stringify({ ...current, ...saved }));
+      }
+    }
+  } catch {}
+  const w = (window.Exodus = ExodusUI.CreateWindow({
+    Native: !!window.__TAURI__?.window?.getCurrentWindow,
+    Title: "Exodus Executor",
+    Version: "v0.1.0",
+    Author: "by deltapolinha_2915",
+  }));
+  await ExodusExecutor.loadExecutorPreferences(w);
+  const exec = w.AddTab("executor", { Title: "Executor", Icon: "home" }),
+    scripts = w.AddTab("scripts", { Title: "Scripts", Icon: "commands" }),
+    search = w.AddTab("search", { Title: "Pesquisar", Icon: "search" }),
+    output = w.AddTab("output", { Title: "Output", Icon: "terminal" }),
+    config = w.AddConfigTab("config", { Custom: true }),
+    info = w.AddInfoTab("info", { Custom: true });
+  ExodusExecutor.nativeFiles(w);
+  ExodusExecutor.workspace(w, exec, scripts, search);
+  w.Output = ExodusExecutor.output(w, output.Element);
+  await ExodusExecutor.settings(w, config);
+  ExodusExecutor.info(w, info);
+  const page = location.hash.replace(/^#\/?/, "");
+  if (page) w.SelectTab(page);
+  if (
+    w.SetViewportMode &&
+    new URLSearchParams(location.search).get("viewport") === "1"
+  )
+    w.SetViewportMode(true);
+  const native = await ExodusDesktop(w);
+  w.Show(!native && w.Options.startMin.Value);
+  return w;
+};
+mountExodus();

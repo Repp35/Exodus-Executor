@@ -1,0 +1,228 @@
+.window :is(.explorer) :is(.btn, .win-btn, .field, .readonly, .dropdown, .keybind, .toggle, .checkbox) {
+  --glass-header: color-mix(in srgb, var(--glass-header-color) var(--glass-tint-header), transparent);
+  --glass-raised: color-mix(in srgb, var(--glass-raised-color) var(--glass-tint-raised), transparent);
+  --glass-card: color-mix(in srgb, var(--glass-card-color) var(--glass-tint-card), transparent);
+  --glass-inset: color-mix(in srgb, var(--glass-inset-color) var(--glass-tint-inset), transparent);
+  --glass-editor: color-mix(in srgb, var(--glass-editor-color) var(--glass-tint-editor), transparent);
+  --glass-nav: color-mix(in srgb, var(--glass-nav-color) var(--glass-tint-nav), transparent);
+  --glass-overlay: color-mix(in srgb, var(--glass-overlay-color) var(--glass-overlay-tint), transparent);
+}
+.window :is(.categories, .explorer, .outputHead) {
+  background: var(--wash), var(--glass-raised);
+  border: 1px solid var(--edge);
+  box-shadow: var(--depth-card);
+}
+.window :is(.catalogCard, .savedRow) {
+  background: var(--wash), var(--glass-card);
+  border: 1px solid var(--edge);
+  box-shadow: var(--depth-card);
+}
+.window :is(.explorer) :is(.btn, .win-btn, .field, .readonly, .dropdown, .keybind, .toggle, .checkbox) {
+  /* Controles embutidos: um degrau abaixo do cartão que os contém, mas
+     acima do fundo — antes eram 18% e sumiam no vidro. */
+  --glass-tint-header: var(--glass-tint-nested);
+  --glass-tint-raised: var(--glass-tint-nested);
+  --glass-tint-card: var(--glass-tint-nested);
+  --glass-tint-nav: var(--glass-tint-nested);
+  --glass-tint-inset: var(--glass-tint-nested);
+  --glass-tint-editor: var(--glass-tint-nested);
+}
+.window :is(.fileTab, .playCover, .category) {
+  background: var(--wash), var(--glass-nav);
+  border: 1px solid var(--edge);
+  box-shadow: var(--depth-control);
+}
+.window :is(.category:not(.selected)) {
+  border-color: transparent;
+  background: var(--glass-nav);
+  box-shadow: 0 1px 3px #00000012;
+}
+.window :is(.fileTab:not(.current)):hover {
+  background: var(--hover);
+  border-color: var(--edge);
+}
+.window .category {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.window :is(.category, .treeRow):hover {
+  background: var(--hover);
+  border-color: var(--edge);
+}
+.window
+  :is(.foot.execute, .category.selected) {
+  background: color-mix(in srgb, var(--glass-active) 76%, transparent) !important;
+  color: var(--active-text);
+  border: 1px solid var(--edge);
+  box-shadow: var(--depth-active);
+}
+.window :is(.editor, .output) {
+  background: var(--glass-editor);
+  border-color: var(--edge);
+  box-shadow: var(--depth-card);
+}
+.window
+  :is(.searchBar) {
+  background: var(--glass-inset);
+  border: 1px solid var(--edge-inset);
+  box-shadow: var(--depth-inset);
+}
+.window .searchBar:focus-within {
+  border-color: var(--accent);
+  outline: none;
+}
+.window .fileTab.current {
+  background: var(--wash), var(--glass-raised);
+  border-color: var(--edge-bright);
+  box-shadow: var(--depth-control);
+}
+.window .treeRow.current {
+  background: var(--selection);
+  border: 1px solid var(--edge);
+}
+.window .editor .cm-gutters {
+  background: transparent;
+  border-right: 1px solid var(--edge-inset);
+  color: var(--secondary);
+}
+.window .editor .cm-activeLine,
+.window .editor .cm-activeLineGutter {
+  background: var(--hover);
+}
+.window .outputHead {
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  box-shadow: var(--depth-control);
+}
+#page-output .output {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+}
+#page-output .outputHead {
+  height: 40px;
+  padding: 0 14px;
+}
+#page-output .logs {
+  flex: 1;
+}
+:where(.fileName, .treeRow, .savedName) > .asset.tint {
+  width: 15px;
+  height: 15px;
+}
+:where(.closeFile) > .asset.tint {
+  width: 12px;
+  height: 12px;
+}
+:where(.editorStatus, .outputHead, .searchBar) > .asset.tint {
+  width: 14px;
+  height: 14px;
+}
+.dirty .closeFile:not(:hover) .asset {
+  display: none;
+}
+#page-search .catalogGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#page-search .catalogCard {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: 0;
+  padding: 9px;
+  gap: 6px;
+  border-radius: 14px;
+}
+.preview {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+  border-radius: 9px;
+}
+.cover {
+  width: 66px;
+  height: 66px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--glass-inset);
+  border: 1px solid var(--edge);
+  box-shadow: var(--depth-inset);
+}
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.details {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+.details small {
+  font-size: 10px;
+  color: var(--secondary);
+}
+.playCover {
+  border-radius: 50%;
+  margin-right: 4px;
+}
+.rename {
+  padding: 0 8px;
+  font-size: 11px;
+}
+.window
+  :is(.category, .preview, .fileName, .treeRow) {
+  position: relative;
+  overflow: hidden;
+}
+.window[data-theme="Claro"]
+  :is(.foot.execute, .category.selected)
+  .asset.tint {
+  background: #ffffff23;
+}
+@container win (max-width:660px) {
+#page-search .catalogGrid {
+    grid-template-columns: 1fr;
+  }
+.window .explorer {
+    background: var(--glass-overlay);
+    backdrop-filter: var(--glass-surface-blur);
+    -webkit-backdrop-filter: var(--glass-surface-blur);
+  }
+}
+@container win (max-width:480px) {
+.cover {
+    width: 54px;
+    height: 54px;
+  }
+.savedRow .rename {
+    padding: 0 3px;
+    font-size: 10px;
+  }
+.savedRow button[title="Editar conteúdo"] {
+    display: none;
+  }
+}
+.window:is([data-theme="Escuro"], [data-theme="Claro"]) .editor .cm-activeLine,
+.window:is([data-theme="Escuro"], [data-theme="Claro"])
+  .editor
+  .cm-activeLineGutter {
+  background: var(--hover);
+}
+.window .category:focus-visible {
+  outline-offset: 2px;
+}
+.window :is(.listTop, .outputHead) .btn {
+  box-shadow: var(--depth-control);
+}
+.window .editor .cm-panels {
+  background: var(--glass-raised);
+}
