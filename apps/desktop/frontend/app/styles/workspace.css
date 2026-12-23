@@ -126,7 +126,7 @@
   outline: none;
 }
 .editor .cm-scroller {
-  font: 13px/19px var(--mono);
+  font: var(--editor-font-size, 13px)/1.5 var(--mono);
   overflow: auto;
 }
 .editor .cm-content {
@@ -140,8 +140,8 @@
   background: var(--panel);
   border: 0;
   color: var(--secondary);
-  font-size: 12px;
-  line-height: 19px;
+  font-size: var(--editor-font-size, 13px);
+  line-height: 1.5;
 }
 .editor .cm-lineNumbers .cm-gutterElement {
   width: 44px;
@@ -284,8 +284,8 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  height: min(108px, 36%);
-  flex: none;
+  flex: 1;
+  min-height: 0;
 }
 .outputHead {
   height: 30px;
@@ -500,10 +500,7 @@
   text-overflow: ellipsis;
 }
 @container win (max-height:365px) {
-  .output {
-    height: 48%;
-    min-height: 50px;
-  }
+  .output { min-height: 0; }
   .outputHead {
     height: 23px;
   }
@@ -514,3 +511,25 @@
     padding: 3px 8px;
   }
 }
+
+
+/* Consistent centered content, bounded only on wide windows. */
+#page-scripts, #page-search { align-items: center; }
+#page-scripts > *, #page-search > * { width: min(100%, 1080px); }
+.files { flex: 1; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+#tab-plus { flex: none; }
+.fileTab { flex: 0 0 auto; }
+.fileName { min-width: 0; }
+.loadMore { align-self: center; justify-self: center; grid-column: 1 / -1; margin: 4px; }
+#page-output .output { width: 100%; max-width: 1080px; margin-inline: auto; }
+.logs { flex: 1; min-height: 0; }
+@container win (max-width: 540px) {
+  .savedRow .rename { display: none; }
+  .savedRow .savedName { flex: 1; }
+  .savedRow .plain { flex-shrink: 0; }
+  .listTop .btn { flex: none; }
+}
+
+.tabsPicker { flex: none; }
+.openTabList { max-height: min(260px, 40vh); overflow: auto; }
+.openTabList .treeRow { padding-inline: 8px; }

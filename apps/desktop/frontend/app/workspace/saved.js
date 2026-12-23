@@ -11,7 +11,12 @@
       "Novo script",
     );
     const list = el("div", "savedList stack", saved.Element);
-    sq.oninput = drawList;
+    let limit = 60, filterTimer;
+    sq.oninput = () => {
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(() => { limit = 60; drawList(true); }, 100);
+    };
+    w.signal.addEventListener("abort", () => clearTimeout(filterTimer));
     function handleDrag(handle, row, item) {
       let start, over;
       handle.onpointerdown = (e) => {
@@ -49,7 +54,7 @@
           e.key === "ArrowUp"
             ? row.previousElementSibling
             : row.nextElementSibling;
-        if (ref) {
+        if (ref?.item) {
           f.move(item, ref.item);
           [...list.children]
             .find((n) => n.item === item)
@@ -58,9 +63,10 @@
         }
       };
     }
-    function drawList() {
+    function drawList(animate = false) {
       list.replaceChildren();
-      for (const t of f.db.saved.filter((t) => match(t, sq.value))) {
+      const items = f.db.saved.filter(t => match(t, sq.value));
+      for (const t of items.slice(0, limit)) {
         const row = el("div", "savedRow card", list);
         row.item = t;
         const grip = button(
@@ -82,6 +88,8 @@
         if (t.image) {
           const img = el("img", "savedCover");
           img.alt = "";
+          img.loading = "lazy";
+          img.decoding = "async";
           img.referrerPolicy = "no-referrer";
           img.onerror = () => img.remove();
           img.src = t.image;
@@ -113,6 +121,12 @@
           "plain",
         );
       }
+      if (items.length > limit)
+        button(list, "Mostrar mais scripts", null, () => {
+          limit += 60;
+          drawList();
+        }, "btn loadMore", "Mostrar mais (" + (items.length - limit) + ")");
+      if (animate) w.Motion.enterItems(list.querySelectorAll(".savedRow"));
       if (!list.children.length) {
         const empty = el("div", "empty", list);
         icon(empty, "folder-open");
@@ -133,7 +147,7 @@
           );
       }
     }
-    saved.OnShow = drawList;
+    saved.OnShow = () => drawList();
     return drawList;
   };
 })(ExodusCore, ExodusExecutor);

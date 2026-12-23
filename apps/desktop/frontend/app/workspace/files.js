@@ -1,5 +1,5 @@
-(({ storage, button, el }) => {
-  ExodusExecutor.files = (w, refresh) => {
+(({ el }) => {
+  ExodusExecutor.files = async (w, refresh) => {
     const key = "exodus.workspace.v1",
       templates = ExodusExecutor.catalog;
     const blank = (name, text = "", extra = {}) => ({
@@ -14,23 +14,39 @@
         image: t.image,
         imported: !!t.origin,
       });
-    const stored = storage.get(key, null);
+    const store = await ExodusExecutor.workspaceStorage(key);
+    const stored = store.value;
     const usable = (t) =>
       t &&
       typeof t.name === "string" &&
       typeof t.id === "string" &&
       typeof t.text === "string";
-    const db =
-      Array.isArray(stored?.saved) &&
-      stored.saved.every(usable) &&
-      Array.isArray(stored.tabs) &&
-      stored.tabs.length &&
-      stored.tabs.every(usable)
-        ? stored
-        : { saved: [], tabs: [fromModel(templates[0])], active: null };
+    // Recover valid records individually instead of dropping the entire library
+    // when a single old record is invalid.
+    const unique = (items) => {
+      const ids = new Set();
+      return (Array.isArray(items) ? items : []).filter(t => {
+        if (!usable(t) || ids.has(t.id)) return false;
+        ids.add(t.id);
+        return true;
+      });
+    };
+    const db = { saved: unique(stored?.saved), tabs: unique(stored?.tabs), active: stored?.active };
+    const savedIds = new Set(db.saved.map(t => t.id));
+    for (const t of db.tabs) if (t.saved && !savedIds.has(t.saved)) {
+      delete t.saved;
+      t.imported = true;
+    }
+    if (!db.tabs.length) db.tabs.push(fromModel(templates[0]));
     if (w.ExecutorPreferences?.restoreTabs === false) {
-      db.tabs = [fromModel(templates[0])];
-      db.active = null;
+      // A preference to start clean must not silently delete unsaved code.
+      const savedById = new Map(db.saved.map(item => [item.id, item]));
+      db.tabs = db.tabs.filter(t => {
+        const saved = savedById.get(t.saved);
+        return saved ? saved.text !== t.text || saved.name !== t.name
+          : t.imported || t.text !== (templates.find(x => x.id === t.source)?.text || "");
+      });
+      if (!db.tabs.length) db.tabs.push(fromModel(templates[0]));
     }
     db.active = db.tabs.find((t) => t.id === db.active)?.id || db.tabs[0]?.id;
     for (const item of [...db.tabs, ...db.saved]) {
@@ -38,21 +54,48 @@
         item.image = "app/" + item.image.replace(/^executor\//, "");
     }
     const snapshots = new Map();
-    let editor,
-      timer,
-      failed = false;
+    const snapshotLimit = 24;
+    let editor, timer, maxTimer, pending, failed = false;
+    let revision = 1, written = 0;
     const active = () => db.tabs.find((t) => t.id === db.active);
-    function persist() {
+    function flush() {
       clearTimeout(timer);
-      const ok = storage.set(key, db);
-      if (!ok && !failed)
-        w.Notify(
-          "Sem espaço local",
-          "Exporte o texto antes de fechar.",
-          "error",
-        );
-      failed = !ok;
-      return ok;
+      clearTimeout(maxTimer);
+      timer = maxTimer = undefined;
+      if (pending) return pending;
+      if (revision === written) return Promise.resolve(true);
+      pending = (async () => {
+        try {
+          while (written !== revision) {
+            const target = revision;
+            if (!await store.write(db)) throw new Error("Armazenamento indisponível");
+            written = target;
+          }
+          failed = false;
+          return true;
+        } catch (err) {
+          if (!failed) w.Notify("Não foi possível gravar", "Seus textos continuam abertos. Exporte-os e tente novamente.", "error");
+          failed = true;
+          console.warn("[Exodus] Workspace:", err);
+          return false;
+        }
+      })().finally(() => { pending = undefined; });
+      return pending;
+    }
+    function persist() {
+      revision++;
+      return flush();
+    }
+    function schedule() {
+      revision++;
+      clearTimeout(timer);
+      timer = setTimeout(flush, 650);
+      maxTimer ??= setTimeout(flush, 3000);
+    }
+    function remember(id) {
+      snapshots.delete(id);
+      snapshots.set(id, editor.snapshot());
+      if (snapshots.size > snapshotLimit) snapshots.delete(snapshots.keys().next().value);
     }
     function dirty(t) {
       const saved = db.saved.find((x) => x.id === t.saved);
@@ -61,17 +104,25 @@
         : t.text !== (templates.find((x) => x.id === t.source)?.text || "") ||
             !!t.imported;
     }
-    function select(t) {
-      if (editor && active() && t !== active())
-        snapshots.set(db.active, editor.snapshot());
+    function select(t, focus = true) {
+      if (!t) return;
+      const current = active(), changed = t !== current;
+      if (editor && current && changed) remember(current.id);
       if (!db.tabs.includes(t)) db.tabs.push(t);
-      const changed = t !== active();
       db.active = t.id;
+      if (changed) {
+        editor.open(t.text, snapshots.get(t.id));
+        snapshots.delete(t.id);
+      }
       w.SelectTab("executor");
-      if (changed) editor.open(t.text, snapshots.get(t.id));
-      persist();
-      refresh();
-      editor.focus();
+      if (changed) { schedule(); refresh(); }
+      if (focus) editor.focus();
+    }
+    function newTab() {
+      const names = new Set([...db.tabs, ...db.saved].map(t => t.name.toLowerCase()));
+      let i = 1;
+      while (names.has("script " + i + ".luau")) i++;
+      select(blank("Script " + i + ".luau"));
     }
     function open(item) {
       const current = db.tabs.find((t) =>
@@ -107,30 +158,34 @@
     const create = ExodusExecutor.scriptForm({
       w, db, blank, persist, refresh, snapshots, active, getEditor: () => editor, exportText,
     });
-    function close(t) {
-      function drop() {
-        const idx = db.tabs.indexOf(t),
-          was = t === active();
-        db.tabs.splice(idx, 1);
-        snapshots.delete(t.id);
-        if (!db.tabs.length) db.tabs.push(blank("Script 1.luau"));
-        if (was) {
-          db.active = null;
-          select(db.tabs[Math.max(0, idx - 1)]);
-        } else {
-          persist();
-          refresh();
-        }
+    function drop(t) {
+      const idx = db.tabs.indexOf(t);
+      if (idx < 0) return;
+      const was = t === active();
+      db.tabs.splice(idx, 1);
+      snapshots.delete(t.id);
+      if (!db.tabs.length) db.tabs.push(blank("Script 1.luau"));
+      if (was) {
+        db.active = null;
+        select(db.tabs[Math.min(idx, db.tabs.length - 1)]);
+      } else {
+        schedule();
+        refresh();
       }
+      flush();
+    }
+    function close(t) {
+      if (!db.tabs.includes(t)) return;
       if (dirty(t))
         w.Dialog({
-          Title: "Descartar alterações?",
+          Title: "Fechar script com alterações?",
           Text: t.name,
           Ok: "Descartar",
           Danger: true,
-          Callback: drop,
+          Alternate: { Text: "Salvar e fechar", Callback: () => save(t, () => drop(t)) },
+          Callback: () => drop(t),
         });
-      else drop();
+      else drop(t);
     }
     function askName(title, t, cb) {
       let field, name;
@@ -146,22 +201,12 @@
           field.oninput = () => field.setCustomValidity("");
         },
         Validate: () => {
-          name = field.value.trim();
-          if (name && !/\.(luau|lua|txt)$/i.test(name)) name += ".luau";
-          const invalid =
-            !name ||
-            /[\\/:*?"<>|]/.test(name) ||
-            /^\.+$/.test(name) ||
-            db.saved.some(
-              (s) =>
-                s.id !== (t.saved || t.id) &&
-                s.name.toLowerCase() === name.toLowerCase(),
-            );
-          if (invalid) {
-            field.setCustomValidity("Use um nome válido e exclusivo.");
-            field.reportValidity();
-          }
-          return !invalid;
+          name = ExodusExecutor.workspaceHelpers.scriptName(field.value);
+          const invalid = !name || db.saved.some(s =>
+            s.id !== (t.saved || t.id) && s.name.toLowerCase() === name.toLowerCase());
+          field.setCustomValidity(invalid ? "Use um nome válido e exclusivo." : "");
+          if (invalid) field.reportValidity();
+          return field.validity.valid;
         },
         Callback: () => cb(name),
       });
@@ -178,13 +223,19 @@
         refresh();
       });
     }
-    function save(t = active()) {
+    const saving = new Set();
+    async function save(t = active(), after) {
+      if (!t || saving.has(t.id)) return;
       const file = db.saved.find((f) => f.id === t.saved);
-      if (!file) return create(t);
+      if (!file) return create(t, false, after);
+      saving.add(t.id);
       const previous = { ...file };
       Object.assign(file, { name: t.name, text: t.text, image: t.image });
-      if (persist()) w.Notify("Script salvo", file.name, "success");
-      else Object.assign(file, previous);
+      if (await persist()) {
+        w.Notify("Script salvo", file.name, "success");
+        after?.();
+      } else Object.assign(file, previous);
+      saving.delete(t.id);
       refresh();
     }
     function clear(item = active()) {
@@ -203,7 +254,11 @@
               snapshots.delete(t.id);
               if (active() === t) editor.open("");
             }
-          } else editor.clear();
+          } else if (item === active()) editor.clear();
+          else {
+            item.text = "";
+            snapshots.delete(item.id);
+          }
           persist();
           refresh();
         },
@@ -222,19 +277,13 @@
         Danger: true,
         Ok: "Excluir",
         Callback: () => {
-          const t = db.tabs.find((t) => t.saved === file.id);
-          const changed = t && dirty(t);
-          db.saved.splice(db.saved.indexOf(file), 1);
-          if (t) {
-            if (changed) {
-              delete t.saved;
-              t.imported = true;
-            } else {
-              t.text = "";
-              delete t.saved;
-              delete t.imported;
-              close(t);
-            }
+          const index = db.saved.indexOf(file);
+          if (index < 0) return;
+          db.saved.splice(index, 1);
+          // Keep every open copy as a draft, even when it was not modified.
+          for (const t of db.tabs.filter(t => t.saved === file.id)) {
+            delete t.saved;
+            t.imported = true;
           }
           persist();
           refresh();
@@ -255,17 +304,18 @@
       input.multiple = true;
       input.accept = ".lua,.luau,.txt";
       input.onchange = async () => {
-        for (const f of input.files) {
+        const imported = [];
+        for (const file of input.files) {
           try {
-            select(
-              blank(f.name, (await f.text()).replace(/\r\n?/g, "\n"), {
-                imported: true,
-              }),
-            );
+            imported.push(blank(file.name, (await file.text()).replace(/\r\n?/g, "\n"), { imported: true }));
           } catch {
-            w.Notify("Não foi possível abrir", f.name, "error");
+            w.Notify("Não foi possível abrir", file.name, "error");
           }
         }
+        if (!imported.length) return;
+        db.tabs.push(...imported);
+        select(imported.at(-1));
+        flush();
       };
       input.click();
     }
@@ -273,6 +323,7 @@
       if (!target || item === target) return;
       const from = db.saved.indexOf(item),
         to = db.saved.indexOf(target);
+      if (from < 0 || to < 0) return;
       db.saved.splice(from, 1);
       db.saved.splice(to, 0, item);
       persist();
@@ -283,18 +334,21 @@
         node,
         (text) => {
           active().text = text;
-          clearTimeout(timer);
-          timer = setTimeout(persist, 160);
+          schedule();
           changed(active());
         },
         cursor,
       );
       editor.open(active().text);
-      window.addEventListener("pagehide", persist, { signal: w.signal });
+      window.addEventListener("pagehide", flush, { signal: w.signal });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) flush();
+      }, { signal: w.signal });
       w.signal.addEventListener("abort", () => {
-        persist();
+        flush().finally(() => store.close());
         editor.destroy();
       });
+      flush();
     }
     return {
       configureEditor: (values) => editor?.configure(values),
@@ -315,6 +369,7 @@
       select,
       open,
       create,
+      newTab,
       copy,
       close,
       rename,
@@ -326,6 +381,7 @@
       importText,
       mount,
       persist,
+      flush,
     };
   };
 })(ExodusCore);

@@ -10,8 +10,31 @@
 //! pasta base (na pasta de config do SO), para sobreviver à troca.
 
 use serde_json::Value;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::io::Write;
+use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::Manager;
+
+/// Write in the destination directory and replace only after the data is complete.
+pub fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let parent = path.parent().ok_or("Pasta inválida")?;
+    std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    let name = path.file_name().ok_or("Arquivo inválido")?.to_string_lossy();
+    let temp = parent.join(format!(".{name}.{}.{}.tmp", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+    let result = (|| -> std::io::Result<()> {
+        let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&temp)?;
+        file.write_all(data)?;
+        file.sync_all()?;
+        drop(file);
+        std::fs::rename(&temp, path)
+    })();
+    if let Err(error) = result {
+        let _ = std::fs::remove_file(&temp);
+        return Err(error.to_string());
+    }
+    Ok(())
+}
 
 /// A pasta base resolvida: escolha salva > pasta do exe > config do SO.
 pub fn resolve_base_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -61,18 +84,19 @@ pub fn set_base_dir(app: tauri::AppHandle, path: String) -> Result<String, Strin
     if !path.is_dir() {
         return Err("Não foi possível usar essa pasta".to_string());
     }
+    let path = std::path::absolute(&path).map_err(|err| err.to_string())?;
     let old = resolve_base_dir(&app)?;
     let old_options = old.join("options.json");
     let new_options = path.join("options.json");
     if old_options != new_options && old_options.is_file() && !new_options.exists() {
-        if let Ok(text) = std::fs::read_to_string(&old_options) {
-            let _ = std::fs::write(&new_options, text);
-        }
+        let bytes = std::fs::read(&old_options).map_err(|err| err.to_string())?;
+        write_atomic(&new_options, &bytes)?;
     }
     let old_executor = old.join("executor-options.json");
     let new_executor = path.join("executor-options.json");
     if old_executor != new_executor && old_executor.is_file() && !new_executor.exists() {
-        std::fs::copy(old_executor, new_executor).map_err(|err| err.to_string())?;
+        let bytes = std::fs::read(&old_executor).map_err(|err| err.to_string())?;
+        write_atomic(&new_executor, &bytes)?;
     }
     let override_path = base_override_path(&app)?;
     if let Some(parent) = override_path.parent() {
@@ -80,7 +104,7 @@ pub fn set_base_dir(app: tauri::AppHandle, path: String) -> Result<String, Strin
     }
     let text = serde_json::to_string(&serde_json::json!({ "path": path }))
         .map_err(|err| err.to_string())?;
-    std::fs::write(&override_path, text).map_err(|err| err.to_string())?;
+    write_atomic(&override_path, text.as_bytes())?;
     Ok(path.to_string_lossy().into_owned())
 }
 

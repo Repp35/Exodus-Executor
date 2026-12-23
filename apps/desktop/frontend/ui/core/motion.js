@@ -3,7 +3,6 @@
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let enabled = !reduced,
       speed = 1,
-      loop,
       logo,
       lastPointer,
       themeTween,
@@ -18,7 +17,7 @@
 
     const jobs = new Set();
     function to(n, props, d = S.surface, enter = true, finish) {
-      if (!enabled || !d) {
+      if (!enabled || !d || document.hidden) {
         gsap.set(n, props);
         finish?.();
         return;
@@ -39,8 +38,10 @@
     }
     function reveal(n, show = true, done, scale = 0.92) {
       gsap.killTweensOf(n, "scaleX,scaleY,opacity");
-      if (show) {
+      if (show && n.hidden) {
         n.hidden = false;
+        gsap.set(n, { opacity: 0, scale });
+      } else if (show && !n.style.opacity) {
         gsap.set(n, { opacity: 0, scale });
       }
       to(
@@ -92,7 +93,8 @@
       next.inert = false;
       next.setAttribute("aria-hidden", "false");
       next.classList.remove("page-leaving");
-      if (!wasVisible) gsap.set(next, { opacity: 0, y: 3 });
+      const direction = nodes.indexOf(next) >= nodes.indexOf(previous) ? 1 : -1;
+      if (!wasVisible) gsap.set(next, { opacity: 0, x: direction * S.slide, y: 3 });
       pageTween = gsap
         .timeline({
           onComplete: () => {
@@ -102,12 +104,12 @@
         })
         .to(
           previous,
-          { opacity: 0, duration: S.pageOut, ease: "sine.inOut" },
+          { opacity: 0, x: -direction * S.slide / 2, duration: S.pageOut, ease: "sine.inOut" },
           0,
         )
         .to(
           next,
-          { opacity: 1, y: 0, duration: S.pageIn, ease: "sine.inOut" },
+          { opacity: 1, x: 0, y: 0, duration: S.pageIn, ease: "power2.out" },
           S.pageOut - S.pageOverlap,
         )
         .timeScale(speed);
@@ -396,19 +398,23 @@
     );
     // A resize or drag must never leave a stale visual layer at the old geometry.
     window.addEventListener("resize", finishTheme, { signal });
+    // The logo is animated on entry and hover, not on an endless ticker.
     function ghost(n, enter = false) {
       logo = n;
-      loop?.kill();
+      gsap.killTweensOf(n);
       gsap.set(n, { y: 0, scaleY: 1, rotation: 0 });
-      if (!enabled) return;
-      if (enter)
+      if (enabled && enter)
         to(n, { y: 0, ease: "back.out(1.7)", startAt: { y: -14 } }, 0.48);
-      loop = gsap
-        .timeline({ repeat: -1, delay: enter ? 0.48 : 0 })
-        .to(n, { y: -3, duration: 1.3, ease: "sine.inOut" })
-        .to(n, { y: 0, duration: 1.3, ease: "sine.inOut" })
-        .to(n, { scaleY: 0.84, yoyo: true, repeat: 1, duration: 0.09 }, 2.25)
-        .timeScale(speed);
+    }
+    function enterItems(nodes) {
+      if (!enabled || root.hidden || document.hidden ||
+          getComputedStyle(root).visibility !== "visible") return;
+      const items = [...nodes].slice(0, 10);
+      for (const [index, n] of items.entries()) {
+        gsap.set(n, { opacity: 0, y: 5 });
+        to(n, { opacity: 1, y: 0, delay: index * 0.018 / speed }, 0.22, true,
+          () => gsap.set(n, { clearProps: "transform,opacity" }));
+      }
     }
     function fold(n, arrow, open, immediate = false) {
       gsap.killTweensOf(n);
@@ -462,43 +468,42 @@
       },
       { signal },
     );
-    for (const type of [
-      "pointerout",
-      "pointerdown",
-      "pointerup",
-      "pointercancel",
-    ])
-      root.addEventListener(
-        type,
-        (e) => {
-          const n = e.target.closest("button,[data-press]");
-          if (!n || n.disabled || n.contains(e.relatedTarget)) return;
-          const down = type === "pointerdown",
-            leave = type === "pointerout" || type === "pointercancel";
-          to(
-            n,
-            {
-              scale: down ? S.press : 1,
-              ease: type === "pointerup" ? "back.out(1.8)" : "sine.out",
-            },
-            S.feedback,
-            !leave,
-          );
-        },
-        { signal },
-      );
+    let pressed;
+    function release() {
+      if (!pressed) return;
+      const n = pressed;
+      pressed = null;
+      to(n, { scale: 1, ease: "back.out(1.8)" }, S.feedback, true,
+        () => gsap.set(n, { clearProps: "transform" }));
+    }
+    root.addEventListener("pointerdown", e => {
+      const n = e.target.closest("button,[data-press]");
+      if (!enabled || !n || n.disabled || e.button !== 0) return;
+      release();
+      pressed = n;
+      to(n, { scale: S.press }, S.feedback);
+    }, { signal });
+    for (const type of ["pointerup", "pointercancel", "blur"])
+      window.addEventListener(type, release, { signal });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) return;
+      release();
+      finishPage();
+      finishTheme();
+      for (const t of [...jobs]) t.progress(1);
+    }, { signal });
     signal.addEventListener("abort", () => {
       finishPage();
       finishTheme();
       windowRevision++;
       windowTween?.kill();
-      loop?.kill();
       for (const t of jobs) t.kill();
       jobs.clear();
     });
     return {
       to,
       ghost,
+      enterItems,
       fold,
       reveal,
       changeTheme,
@@ -508,7 +513,6 @@
       setSpeed(v) {
         speed = Math.max(0.5, Math.min(2, v));
         root.style.setProperty("--motion-rate", speed);
-        if (loop) loop.timeScale(speed);
         if (pageTween) pageTween.timeScale(speed);
         if (windowTween) windowTween.timeScale(speed);
       },
@@ -525,8 +529,10 @@
       },
       page(n) {
         gsap.killTweensOf(n);
-        gsap.set(n, { y: enabled ? 3 : 0, opacity: enabled ? 0 : 1 });
-        to(n, { y: 0, opacity: 1, ease: "sine.inOut" }, S.pageIn, true, () =>
+        const animate = enabled && !document.hidden && !root.hidden &&
+          getComputedStyle(root).visibility === "visible" && !!n.getClientRects().length;
+        gsap.set(n, { y: animate ? S.slide : 0, opacity: animate ? 0 : 1 });
+        to(n, { y: 0, opacity: 1, ease: "power2.out" }, animate ? S.pageIn : 0, true, () =>
           gsap.set(n, { clearProps: "transform,opacity" }),
         );
       },

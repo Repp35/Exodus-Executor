@@ -9,7 +9,12 @@
     const storage = ExodusExecutor.storageSettings(w);
     const actions = { ...ExodusCore.profileActions(w, manifest), ...storage.actions };
     const build = ExodusCore.manifestBuilder(w, actions);
+    let selected;
+    const scrollPositions = new Map();
     function show(name) {
+      if (!categories.has(name) || name === selected) return;
+      if (selected) scrollPositions.set(selected, area.scrollTop);
+      selected = name;
       for (const [key, { b, body }] of categories) {
         const active = key === name;
         b.classList.toggle("selected", active);
@@ -17,7 +22,7 @@
         body.hidden = !active;
         if (active) w.Motion.page(body);
       }
-      area.scrollTop = 0;
+      area.scrollTop = scrollPositions.get(name) || 0;
     }
     function group(title, sections, defaults = null) {
       const nav = el("div", "categoryGroup", rail);

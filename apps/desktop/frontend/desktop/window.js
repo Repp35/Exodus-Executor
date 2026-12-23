@@ -82,7 +82,12 @@ window.ExodusDesktop = async (w) => {
     w.Maximize = () => native.toggleMaximize().then(sync).catch(report);
     w.Restore = () => native.unminimize().catch(report);
     max.onclick = w.Maximize;
-    window.addEventListener("resize", sync, { signal: w.signal });
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(sync, 90);
+    }, { signal: w.signal });
+    w.signal.addEventListener("abort", () => clearTimeout(resizeTimer));
     window.addEventListener("focus", sync, { signal: w.signal });
     sync();
     const bar = w.Root.querySelector(".titlebar");
@@ -124,9 +129,22 @@ window.ExodusDesktop = async (w) => {
     }
     const close = w.Close;
     let closing = false;
-    w.Close = (after) => {
+    w.Close = async (after, discard = false) => {
       if (closing || w.closing) return;
       closing = true;
+      w.Content.inert = true;
+      if (w.Files && !discard && !await w.Files.flush()) {
+        closing = false;
+        w.Content.inert = !!w.Modal;
+        w.Dialog({
+          Title: "Fechar sem gravar?",
+          Text: "Algumas alterações não foram gravadas. Exporte os textos importantes antes de fechar.",
+          Danger: true,
+          Ok: "Fechar sem gravar",
+          Callback: () => w.Close(after, true),
+        });
+        return;
+      }
       const save = w.Options.restoreWindow.Value
         ? invoke("save_window_geometry").catch(report)
         : Promise.resolve();

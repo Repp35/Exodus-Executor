@@ -43,7 +43,7 @@ pub fn save_named_config(app: tauri::AppHandle, name: String, values: Value) -> 
         "values": values,
     }))
     .map_err(|err| err.to_string())?;
-    std::fs::write(&path, text).map_err(|err| err.to_string())
+    crate::desktop::data::write_atomic(&path, text.as_bytes())
 }
 
 /// Carrega uma config com nome. Erro quando não existe.

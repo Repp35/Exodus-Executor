@@ -50,11 +50,12 @@
       else themes.SetValue("Personalizado");
     });
 
-    opacity.OnChanged(apply);
+    opacity.OnChanged(v => w.Root.style.setProperty("--alpha", v / 100));
     anim.OnChanged((v) => w.Motion.enable(v));
     apply();
     w.Motion.enable(anim.Value);
     w.SetNavLimit(limit.Value);
+    limit.OnChanged(v => w.SetNavLimit(v));
     const track = (id, fn) => {
       fn(w.Options[id].Value);
       w.Options[id].OnChanged(fn);

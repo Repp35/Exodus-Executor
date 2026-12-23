@@ -38,7 +38,7 @@ window.ExodusExecutorManifest = {
               "title": "Restaurar abas anteriores",
               "type": "toggle",
               "default": true,
-              "description": "Reabrir os documentos da última sessão"
+              "description": "Reabrir os documentos da última sessão. Rascunhos não salvos são sempre preservados."
             }
           ]
         }

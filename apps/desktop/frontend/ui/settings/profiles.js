@@ -139,9 +139,12 @@
           Ok: "Limpar",
           Danger: true,
           Callback: async () => {
+            await w.FlushUIOptions();
             if (invoke) {
               try {
                 const n = await invoke("clear_configs");
+                // The local mirror must not restore the removed native options.
+                try { localStorage.removeItem(w.Name); } catch {}
                 last().SetValue("—");
                 w.Notify(
                   "Configs limpas",
