@@ -67,3 +67,49 @@ jobs:
           path: exodus-capturas/
           if-no-files-found: warn
           retention-days: 90
+
+  publish:
+    name: Atualizar imagens em screen/
+    needs: capture
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Baixar a main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Baixar capturas desta execução
+        uses: actions/download-artifact@v4
+        with:
+          name: exodus-ui-${{ github.run_number }}-${{ inputs.engine || 'webkit' }}
+          path: ${{ runner.temp }}/exodus-capturas
+
+      - name: Publicar somente PNGs atualizados
+        env:
+          CAPTURE_DIR: ${{ runner.temp }}/exodus-capturas
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Não publique resultados de um código mais antigo que a main.
+          if [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]]; then
+            echo "A main avançou; não sobrescrever capturas mais recentes."
+            exit 0
+          fi
+          mkdir -p screen
+          for theme in kawaii ghost claro escuro; do
+            test -s "$CAPTURE_DIR/$theme.png"
+            cp "$CAPTURE_DIR/$theme.png" "screen/$theme.png"
+          done
+          git add -- screen/kawaii.png screen/ghost.png screen/claro.png screen/escuro.png
+          if git diff --cached --quiet; then
+            echo "Imagens já atualizadas."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Atualizar capturas da interface"
+          git push origin HEAD:main
