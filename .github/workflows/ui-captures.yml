@@ -1,0 +1,66 @@
+name: Capturas da UI (Linux)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/desktop/**'
+      - '.github/workflows/ui-captures.yml'
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: Motor do navegador para a prévia da UI
+        type: choice
+        required: true
+        default: webkit
+        options:
+          - webkit
+          - chromium
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-captures-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: Testar e capturar a interface
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      EXODUS_BROWSER: ${{ inputs.engine || 'webkit' }}
+      EXODUS_CAPTURE_DIR: ${{ github.workspace }}/exodus-capturas
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Testes de lógica
+        working-directory: apps/desktop
+        run: npm test
+
+      - name: Instalar Playwright isolado
+        run: |
+          npm install --prefix "$RUNNER_TEMP/exodus-playwright" --ignore-scripts --no-audit --no-fund playwright@1.57.0
+          "$RUNNER_TEMP/exodus-playwright/node_modules/.bin/playwright" install --with-deps "$EXODUS_BROWSER"
+          echo "EXODUS_PLAYWRIGHT_MODULE=$RUNNER_TEMP/exodus-playwright/node_modules/playwright" >> "$GITHUB_ENV"
+
+      - name: Gerar PNGs e vídeo da UI
+        run: node apps/desktop/scripts/capture-ui.mjs
+
+      - name: Guardar capturas e gravação
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exodus-ui-${{ github.run_number }}-${{ env.EXODUS_BROWSER }}
+          path: exodus-capturas/
+          if-no-files-found: warn
+          retention-days: 90
