@@ -2,3 +2,6 @@ node_modules/
 dist/
 target/
 apps/desktop/src-tauri/gen/
+
+/exodus-capturas/
+/apps/desktop/exodus-capturas/
