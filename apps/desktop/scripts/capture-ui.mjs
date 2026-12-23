@@ -155,6 +155,42 @@ try {
   await videoPage.waitForTimeout(900);
   await go(videoPage, 'executor');
   await videoPage.waitForTimeout(800);
+
+  // The countdown is a rounded inset bar, not a full-width, clipped line.
+  await videoPage.evaluate(() => Exodus.Notify('Interface', 'Teste da notificação', 'success', 2400));
+  const toast = videoPage.locator('.toast');
+  const bar = toast.locator('.timeLeft');
+  await bar.waitFor({state:'visible'});
+  const startBar = await bar.evaluate(n => {
+    const css = getComputedStyle(n);
+    return { width: parseFloat(css.width), left: parseFloat(css.left),
+      bottom: parseFloat(css.bottom), radius: parseFloat(css.borderTopLeftRadius),
+      available: n.parentElement.clientWidth };
+  });
+  assert(startBar.left > 0 && startBar.bottom > 0 && startBar.radius >= 1.5 &&
+    startBar.width < startBar.available, 'Barra do toast sem margem ou arredondamento');
+  await videoPage.waitForTimeout(500);
+  assert(await bar.evaluate(n => parseFloat(getComputedStyle(n).width)) < startBar.width,
+    'O contador do toast não diminuiu');
+  await toast.waitFor({state:'detached', timeout:6000});
+
+  // Record the native-style window closing animation in the browser preview.
+  await videoPage.locator('#btn-close').click();
+  await videoPage.locator('.dialog').getByRole('button', {name:'Fechar',exact:true}).waitFor();
+  await videoPage.evaluate(() => {
+    window.__exodusClosingFrames = [];
+    const frame = () => {
+      if (!Exodus.Root.isConnected) return;
+      if (Exodus.closing) window.__exodusClosingFrames.push(Number(getComputedStyle(Exodus.Root).opacity));
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+  await videoPage.locator('.dialog').getByRole('button', {name:'Fechar',exact:true}).click();
+  await videoPage.waitForFunction(() => !Exodus.Root.isConnected, undefined, {timeout:10000});
+  assert(await videoPage.evaluate(() => window.__exodusClosingFrames.some(opacity => opacity > 0 && opacity < 0.99)),
+    'O fechamento não apresentou quadros intermediários');
+  await videoPage.waitForTimeout(350);
   await videoContext.close();
   videoContext = undefined;
   const webm = join(out, 'exodus-teste.webm');

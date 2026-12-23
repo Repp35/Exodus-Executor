@@ -1,7 +1,7 @@
 (({ el, button, call }) => {
   ExodusCore.overlays = (w) => {
     const { Root: r, Motion: m, signal } = w;
-    let toast, timer, pop;
+    let toast, timer, progressAnimation, pop;
     w.Notify = (
       title,
       text = "",
@@ -9,6 +9,8 @@
       duration = (w.Options?.toastDuration?.Value ?? 5) * 1000,
     ) => {
       clearTimeout(timer);
+      progressAnimation?.cancel();
+      progressAnimation = null;
       if (toast) { gsap.killTweensOf(toast); toast.remove(); }
       toast = el("div", "toast " + kind, r);
       toast.role = "status";
@@ -16,15 +18,26 @@
       el("div", "", toast, text);
       const progress = el("i", "timeLeft", toast);
       if (!r.classList.contains("still"))
-        progress.animate(
-          [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }],
-          { duration, fill: "forwards" },
+        progressAnimation = progress.animate(
+          [{ width: "calc(100% - 24px)" }, { width: "0px" }],
+          { duration, easing: "linear", fill: "forwards" },
         );
       m.reveal(toast);
       const n = toast;
-      timer = setTimeout(() => m.reveal(n, false, () => n.remove()), duration);
+      timer = setTimeout(() => m.reveal(n, false, () => {
+        n.remove();
+        if (toast === n) {
+          progressAnimation?.cancel();
+          progressAnimation = null;
+          toast = null;
+        }
+      }), duration);
     };
-    signal.addEventListener("abort", () => clearTimeout(timer));
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      progressAnimation?.cancel();
+      toast?.remove();
+    }, { once: true });
     w.Dialog = ({
       Title,
       Text,
@@ -67,13 +80,8 @@
         closing = true;
         r.classList.remove("modalOpen");
         d.inert = true;
-        m.to(
-          d,
-          { opacity: 0, scale: 0.97, y: 8, ease: "quart.in" },
-          0.22,
-          false,
-        );
-        m.to(layer, { opacity: 0 }, 0.32, false, () => {
+        m.to(layer, { opacity: 0 }, 0.26, false);
+        m.to(d, { opacity: 0, scale: 0.965, y: 10, ease: "back.in(1.12)" }, 0.34, false, () => {
           layer.remove();
           w.Modal = null;
           w.Content.inert = false;
