@@ -10,6 +10,7 @@
       themeTimer,
       oldTheme,
       windowTween,
+      finishWindow,
       windowRevision = 0,
       pageTween,
       pageTarget,
@@ -25,7 +26,7 @@
       let t = gsap.to(n, {
         ...props,
         duration: d / speed,
-        ease: props.ease ?? (enter ? "sine.out" : "quart.out"),
+        ease: props.ease ?? (enter ? "sine.out" : "sine.in"),
         overwrite: "auto",
         onInterrupt: () => jobs.delete(t),
         onComplete: () => {
@@ -104,13 +105,13 @@
         })
         .to(
           previous,
-          { opacity: 0, x: -direction * S.slide / 2, duration: S.pageOut, ease: "sine.inOut" },
+          { opacity: 0, x: -direction * S.slide, y: 3, duration: S.pageIn, ease: "sine.in" },
           0,
         )
         .to(
           next,
-          { opacity: 1, x: 0, y: 0, duration: S.pageIn, ease: "power2.out" },
-          S.pageOut - S.pageOverlap,
+          { opacity: 1, x: 0, y: 0, duration: S.pageIn, ease: "sine.out" },
+          0,
         )
         .timeScale(speed);
     }
@@ -267,8 +268,6 @@
       finishPage();
       finishTheme();
       const revision = ++windowRevision;
-      windowTween?.kill();
-      windowTween = null;
       const parts = [
         ...root.querySelectorAll(
           ":scope > .content > .titlebar,:scope > .content > .rail,:scope > .content > .pages,:scope > .content > .bottombar",
@@ -276,117 +275,75 @@
       ];
       const clean = () => {
         if (revision !== windowRevision || signal.aborted) return;
+        windowTween?.kill();
+        windowTween = null;
+        finishWindow = null;
         root.hidden = !show;
         gsap.set(root, { clearProps: "transform,opacity" });
         gsap.set(parts, { clearProps: "transform,opacity" });
         if (show) root.style.removeProperty("--glass-level");
         else root.style.setProperty("--glass-level", "0");
-        windowTween = null;
         announceGlass(show);
         done?.();
       };
+      finishWindow = () => {
+        if (revision !== windowRevision || signal.aborted) return;
+        windowTween?.pause().progress(show ? 1 : 0, true);
+        clean();
+      };
       if (
-        !enabled ||
+        !enabled || document.hidden ||
         (!show &&
           (root.hidden || getComputedStyle(root).visibility === "hidden"))
       ) {
-        clean();
+        finishWindow();
         return;
       }
       root.hidden = false;
-      if (show) {
-        gsap.set(root, {
-          opacity: 0,
-          scale: 0.925,
-          y: 17,
-          "--glass-level": 0,
-        });
-        gsap.set(parts, { opacity: 0, y: 7 });
+      // Use a single choreography for both directions. Reversing it also
+      // reverses the stagger, opacity, easing, scale and glass intensity.
+      // If interrupted, reuse the current timeline without jumping to an endpoint.
+      if (!windowTween) {
+        if (show) {
+          gsap.set(root, { opacity: 0, scale: 0.925, y: 17, "--glass-level": 0 });
+          gsap.set(parts, { opacity: 0, y: 7 });
+        }
         windowTween = gsap
-          .timeline({ onComplete: clean })
-          .to(root, { opacity: 1, duration: 0.32, ease: "sine.out" }, 0)
-          .to(
-            root,
-            { scale: 1, y: 0, duration: S.windowIn, ease: "back.out(1.18)" },
-            0,
-          )
-          .to(
-            parts,
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.31,
-              ease: "sine.out",
-              stagger: 0.035,
-            },
-            0,
-          )
-          .to(
-            root,
-            { "--glass-level": 1, duration: 0.35, ease: "sine.inOut" },
-            0.085,
-          )
-          .call(() => announceGlass(true), [], 0.14)
+          .timeline({ paused: true })
+          .fromTo(root, { opacity: 0 },
+            { opacity: 1, duration: 0.32, ease: "sine.out", immediateRender: false }, 0)
+          .fromTo(root, { scale: 0.925, y: 17 },
+            { scale: 1, y: 0, duration: S.windowIn, ease: "back.out(1.18)", immediateRender: false }, 0)
+          .fromTo(parts, { opacity: 0, y: 7 },
+            { opacity: 1, y: 0, duration: 0.31, ease: "sine.out", stagger: 0.035, immediateRender: false }, 0)
+          .fromTo(root, { "--glass-level": 0 },
+            { "--glass-level": 1, duration: 0.35, ease: "sine.inOut", immediateRender: false }, 0.085)
           .timeScale(speed);
-      } else {
-        // Keep the live window and its contents mounted for the complete
-        // reverse reveal. One opacity tween avoids multiplying two fades.
-        const completed = () => {
-          windowTween = null;
-          // Wait for the final zero-opacity frame to be presented before
-          // hiding/removing the DOM (or destroying the native window).
-          let presented = false;
-          const finish = () => {
-            if (presented) return;
-            presented = true;
-            clean();
-          };
-          requestAnimationFrame(() => requestAnimationFrame(finish));
-          setTimeout(finish, 100);
-        };
-        windowTween = gsap
-          .timeline({ onComplete: completed })
-          .to(
-            root,
-            {
-              scale: 0.925,
-              y: 17,
-              duration: S.windowOut,
-              ease: "sine.inOut",
-            },
-            0,
-          )
-          .to(
-            parts,
-            {
-              y: 7,
-              duration: S.windowOut - 0.07,
-              stagger: { each: 0.018, from: "end" },
-              ease: "sine.inOut",
-            },
-            0,
-          )
-          .to(
-            root,
-            {
-              opacity: 0,
-              duration: S.windowOut - 0.1,
-              ease: "sine.in",
-            },
-            0.1,
-          )
-          .to(
-            root,
-            {
-              "--glass-level": 0,
-              duration: S.windowOut - 0.1,
-              ease: "sine.inOut",
-            },
-            0.1,
-          )
-          .call(() => announceGlass(false), [], S.windowOut - 0.05)
-          .timeScale(speed);
+        windowTween.progress(show ? 0 : 1, true);
       }
+      const timeline = windowTween;
+      const completed = () => {
+        // Keep the native WebView alive until the final transparent frame
+        // is presented, even if animation frames become throttled.
+        let presented = false, fallback;
+        const finish = () => {
+          if (presented) return;
+          presented = true;
+          clearTimeout(fallback);
+          clean();
+        };
+        fallback = setTimeout(finish, 100);
+        requestAnimationFrame(() => requestAnimationFrame(finish));
+      };
+      timeline.eventCallback("onUpdate", () => announceGlass(timeline.time() >= 0.14));
+      timeline.eventCallback("onComplete", show ? clean : null);
+      timeline.eventCallback("onReverseComplete", show ? null : completed);
+      announceGlass(timeline.time() >= 0.14);
+      if (show) {
+        if (timeline.progress() >= 1) clean();
+        else timeline.play();
+      } else if (timeline.progress() <= 0) completed();
+      else timeline.reverse();
     }
     root.addEventListener(
       "pointerdown",
@@ -490,6 +447,7 @@
       release();
       finishPage();
       finishTheme();
+      finishWindow?.();
       for (const t of [...jobs]) t.progress(1);
     }, { signal });
     signal.addEventListener("abort", () => {
@@ -497,6 +455,7 @@
       finishTheme();
       windowRevision++;
       windowTween?.kill();
+      finishWindow = null;
       for (const t of jobs) t.kill();
       jobs.clear();
     });
@@ -522,7 +481,7 @@
         if (!enabled) {
           finishPage();
           finishTheme();
-          windowTween?.progress(1);
+          finishWindow?.();
           for (const t of [...jobs]) t.progress(1);
         }
         if (logo) ghost(logo);
