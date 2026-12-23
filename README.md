@@ -1,0 +1,15 @@
+<div align="center">
+  <img src="apps/desktop/frontend/ui/assets/ghost-logo.png" width="100" alt="Exodus">
+  <h1>Exodus Executor</h1>
+  <p>Em desenvolvimento · Ghost Inc.</p>
+</div>
+
+O Exodus está em desenvolvimento. A interface desktop é o primeiro componente disponível; a execução de scripts ainda não está implementada.
+
+```sh
+cd apps/desktop
+npm ci
+npm run dev
+```
+
+Requer Node.js, Rust e as [dependências do Tauri](https://v2.tauri.app/start/prerequisites/).
