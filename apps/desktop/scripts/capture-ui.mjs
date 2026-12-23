@@ -69,7 +69,8 @@ async function go(page, id) {
 }
 try {
   browser = await playwright[engine].launch({ headless: true });
-  screenshotContext = await browser.newContext({ viewport, deviceScaleFactor: 2 });
+  // Freeze motion only for still images; the separate video context keeps real animations.
+  screenshotContext = await browser.newContext({ viewport, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   const page = await screenshotContext.newPage();
   noteErrors(page);
   await page.goto(url);
@@ -79,7 +80,18 @@ try {
   await page.addStyleTag({ content: 'html, body { background: transparent !important; }' });
   for (const [name, filename] of themes) {
     await theme(page, name);
-    await page.evaluate(() => document.activeElement?.blur());
+    await page.evaluate(async () => {
+      Exodus.Motion.finishTheme();
+      document.activeElement?.blur();
+      await Promise.all(Array.from(Exodus.Root.querySelectorAll('img'), img => img.decode().catch(() => {})));
+    });
+    await page.waitForFunction(() => {
+      const root = Exodus.Root;
+      return !root.classList.contains('theme-in') && !document.querySelector('.theme-snapshot') &&
+        Number(getComputedStyle(root).opacity) >= 0.99 &&
+        Number(getComputedStyle(document.querySelector('#page-executor')).opacity) >= 0.99;
+    });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const rect = await page.locator('.window').boundingBox();
     assert(rect && rect.width > 0, 'Janela não encontrada: ' + name);
     const pad = 8;
