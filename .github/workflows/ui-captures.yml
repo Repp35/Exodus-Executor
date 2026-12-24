@@ -53,8 +53,8 @@ jobs:
           "$RUNNER_TEMP/exodus-playwright/node_modules/.bin/playwright" install --with-deps "$EXODUS_BROWSER"
           echo "EXODUS_PLAYWRIGHT_MODULE=$RUNNER_TEMP/exodus-playwright/node_modules/playwright" >> "$GITHUB_ENV"
 
-      - name: Preparar conversão de vídeo
-        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Preparar recorte das imagens e conversão de vídeo
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg imagemagick
 
       - name: Gerar PNGs e vídeo da UI
         run: node apps/desktop/scripts/capture-ui.mjs
