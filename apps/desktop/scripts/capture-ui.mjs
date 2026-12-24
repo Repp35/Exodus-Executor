@@ -70,7 +70,8 @@ async function go(page, id) {
 try {
   browser = await playwright[engine].launch({ headless: true });
   // Freeze motion only for still images; the separate video context keeps real animations.
-  screenshotContext = await browser.newContext({ viewport, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+  const stillViewport = { width: 1080, height: 760 };
+  screenshotContext = await browser.newContext({ viewport: stillViewport, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   const page = await screenshotContext.newPage();
   noteErrors(page);
   await page.goto(url);
@@ -94,11 +95,12 @@ try {
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const rect = await page.locator('.window').boundingBox();
     assert(rect && rect.width > 0, 'Janela não encontrada: ' + name);
-    const pad = 8;
+    const pad = 96;
     const x = Math.max(0, Math.floor(rect.x) - pad);
     const y = Math.max(0, Math.floor(rect.y) - pad);
-    const width = Math.min(viewport.width - x, Math.ceil(rect.x + rect.width + pad) - x);
-    const height = Math.min(viewport.height - y, Math.ceil(rect.y + rect.height + pad) - y);
+    const width = Math.min(stillViewport.width - x, Math.ceil(rect.x + rect.width + pad) - x);
+    const height = Math.min(stillViewport.height - y, Math.ceil(rect.y + rect.height + pad) - y);
+    assert(width >= rect.width + 2 * pad && height >= rect.height + 2 * pad, "Margem insuficiente: " + name);
     const imagePath = join(out, filename + '.png');
     await page.screenshot({ path: imagePath, omitBackground: true, clip: {x,y,width,height} });
     const png = await readFile(imagePath);
