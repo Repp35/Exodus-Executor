@@ -104,7 +104,7 @@ try {
     const imagePath = join(out, filename + '.png');
     const full = join(out, filename + ".full.png");
     await page.screenshot({ path: full, omitBackground: true, clip: {x,y,width,height} });
-    const crop = spawnSync("bash", [join(desktop, "scripts/trim-shadow.sh"), full, imagePath], { encoding: "utf8" });
+    const crop = spawnSync("bash", [join(desktop, "scripts/trim-shadow.sh"), full, imagePath, String(pad * 2)], { encoding: "utf8" });
     assert.equal(crop.status, 0, crop.stderr || "Falha ao recortar a sombra");
     await rm(full);
     const png = await readFile(imagePath);
