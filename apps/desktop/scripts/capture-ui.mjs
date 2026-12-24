@@ -102,7 +102,11 @@ try {
     const height = Math.min(stillViewport.height - y, Math.ceil(rect.y + rect.height + pad) - y);
     assert(width >= rect.width + 2 * pad && height >= rect.height + 2 * pad, "Margem insuficiente: " + name);
     const imagePath = join(out, filename + '.png');
-    await page.screenshot({ path: imagePath, omitBackground: true, clip: {x,y,width,height} });
+    const full = join(out, filename + ".full.png");
+    await page.screenshot({ path: full, omitBackground: true, clip: {x,y,width,height} });
+    const crop = spawnSync("bash", [join(desktop, "scripts/trim-shadow.sh"), full, imagePath], { encoding: "utf8" });
+    assert.equal(crop.status, 0, crop.stderr || "Falha ao recortar a sombra");
+    await rm(full);
     const png = await readFile(imagePath);
     assert(png[25] === 6 || png[25] === 4, 'PNG sem canal alfa: ' + filename);
     console.log('PNG transparente:', filename + '.png');
