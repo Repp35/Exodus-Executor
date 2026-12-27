@@ -9,7 +9,7 @@
     w.EngineStatus = unavailable("Abra o aplicativo desktop para consultar o motor.");
     const publishClients = (rows) => {
       w.SetClients(rows);
-      w.SetStatus?.(rows.some(row => row.state === "attached"));
+      w.SetStatus?.(rows.some(row => row?.state === "attached"));
     };
 
     function refreshClients() {
@@ -21,11 +21,11 @@
           if (!Array.isArray(rows)) throw new Error("Lista de clientes inválida");
           if (alive()) {
             publishClients(rows);
-            const present = new Set(rows.map(row => row.pid));
+            const present = new Set(rows.filter(Boolean).map(row => row.pid));
             for (const pid of retryAfter.keys()) if (!present.has(pid)) retryAfter.delete(pid);
             if (state === "ready")
               for (const row of rows)
-                if (row.state === "detected" && !attaching.has(row.id) &&
+                if (row?.state === "detected" && !attaching.has(row.id) &&
                     Date.now() >= (retryAfter.get(row.pid) || 0))
                   void attach(row.id);
           }

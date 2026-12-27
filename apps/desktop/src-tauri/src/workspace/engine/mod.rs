@@ -57,28 +57,37 @@ pub fn engine_status(app: tauri::AppHandle) -> EngineStatus {
 }
 
 #[tauri::command]
-pub fn engine_clients() -> Result<Vec<EngineClient>, String> {
+pub async fn engine_clients() -> Result<Vec<EngineClient>, String> {
     #[cfg(windows)]
-    return clients::discover();
+    return tauri::async_runtime::spawn_blocking(clients::discover)
+        .await
+        .map_err(|error| format!("Falha ao consultar clientes: {error}"))?;
     #[cfg(not(windows))]
     Ok(Vec::new())
 }
 
 #[tauri::command]
-pub fn engine_attach(app: tauri::AppHandle, client_id: String) -> Result<AttachReceipt, String> {
+pub async fn engine_attach(
+    app: tauri::AppHandle,
+    client_id: String,
+) -> Result<AttachReceipt, String> {
     validation::validate_request("attach", std::slice::from_ref(&client_id))?;
     #[cfg(windows)]
     {
-        let pid = client_id.parse::<u32>().map_err(|e| e.to_string())?;
-        if !clients::discover()?.iter().any(|c| c.pid == pid) {
-            return Err("Cliente Roblox não encontrado".into());
-        }
-        if alpen_mode() {
-            alpen::attach(pid, &app)?;
-        } else {
-            velocity::attach(pid, &app)?;
-        }
-        return Ok(AttachReceipt { attached: true });
+        return tauri::async_runtime::spawn_blocking(move || {
+            let pid = client_id.parse::<u32>().map_err(|e| e.to_string())?;
+            if !clients::discover()?.iter().any(|c| c.pid == pid) {
+                return Err("Cliente Roblox não encontrado".into());
+            }
+            if alpen_mode() {
+                alpen::attach(pid, &app)?;
+            } else {
+                velocity::attach(pid, &app)?;
+            }
+            Ok(AttachReceipt { attached: true })
+        })
+        .await
+        .map_err(|error| format!("Falha na tarefa de conexão: {error}"))?;
     }
     #[cfg(not(windows))]
     {
@@ -88,27 +97,34 @@ pub fn engine_attach(app: tauri::AppHandle, client_id: String) -> Result<AttachR
 }
 
 #[tauri::command]
-pub fn engine_execute(source: String, client_ids: Vec<String>) -> Result<ExecutionReceipt, String> {
+pub async fn engine_execute(
+    source: String,
+    client_ids: Vec<String>,
+) -> Result<ExecutionReceipt, String> {
     validation::validate_request(&source, &client_ids)?;
     #[cfg(windows)]
     {
-        let running = clients::discover()?;
-        let mut selected = Vec::with_capacity(client_ids.len());
-        for id in client_ids {
-            let pid = id.parse::<u32>().map_err(|e| e.to_string())?;
-            if !running.iter().any(|c| c.pid == pid && c.state == "attached") {
-                return Err(format!("Cliente {pid} não está conectado"));
+        return tauri::async_runtime::spawn_blocking(move || {
+            let running = clients::discover()?;
+            let mut selected = Vec::with_capacity(client_ids.len());
+            for id in client_ids {
+                let pid = id.parse::<u32>().map_err(|e| e.to_string())?;
+                if !running.iter().any(|c| c.pid == pid && c.state == "attached") {
+                    return Err(format!("Cliente {pid} não está conectado"));
+                }
+                selected.push(pid);
             }
-            selected.push(pid);
-        }
-        for pid in selected {
-            if alpen_mode() {
-                alpen::send(pid, &source)?;
-            } else {
-                velocity::send(pid, &source)?;
+            for pid in selected {
+                if alpen_mode() {
+                    alpen::send(pid, &source)?;
+                } else {
+                    velocity::send(pid, &source)?;
+                }
             }
-        }
-        return Ok(ExecutionReceipt { accepted: true });
+            Ok(ExecutionReceipt { accepted: true })
+        })
+        .await
+        .map_err(|error| format!("Falha na tarefa de envio: {error}"))?;
     }
     #[cfg(not(windows))]
     Err("Execução disponível somente no Windows".into())
@@ -118,11 +134,13 @@ pub fn engine_execute(source: String, client_ids: Vec<String>) -> Result<Executi
 mod tests {
     use super::*;
 
+    #[cfg(not(windows))]
     #[test]
-    fn unavailable_engine_never_accepts_a_request() {
-        #[cfg(not(windows))]
-        // Engine status requires a live Tauri AppHandle; request validation
-        // can be tested independently without creating an app runtime.
-        assert!(engine_execute("print(1)".into(), vec!["123".into()]).is_err());
+    fn unsupported_platform_rejects_execution() {
+        assert!(tauri::async_runtime::block_on(engine_execute(
+            "print(1)".into(),
+            vec!["123".into()]
+        ))
+        .is_err());
     }
 }
