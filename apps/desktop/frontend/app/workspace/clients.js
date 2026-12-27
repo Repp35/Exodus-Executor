@@ -18,6 +18,7 @@
           .map((c) => c.id),
       );
     };
+    w.SelectedClientIds = () => [...selection.Value];
     w.ShowClients = () =>
       w.Dialog({
         Title: "Clientes",
