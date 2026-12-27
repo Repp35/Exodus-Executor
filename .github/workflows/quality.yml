@@ -69,6 +69,7 @@ jobs:
       - run: rustup default stable
       - run: npm ci
       - run: npm run stage
+      - run: npm test
       - name: Preparar compilador C++
         uses: ilammy/msvc-dev-cmd@v1
       - name: Compilar injetor incluído no instalador
