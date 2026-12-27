@@ -1,6 +1,6 @@
+use crate::desktop::data::resolve_base_dir;
 use serde_json::Value;
 use std::path::PathBuf;
-use crate::desktop::data::resolve_base_dir;
 
 fn configs_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(resolve_base_dir(app)?.join("configs"))

@@ -1,0 +1,10 @@
+diff --git a/workspace/client/Environment/Libraries/Signals/Helpers/Helper.cpp b/workspace/client/Environment/Libraries/Signals/Helpers/Helper.cpp
+--- a/workspace/client/Environment/Libraries/Signals/Helpers/Helper.cpp
++++ b/workspace/client/Environment/Libraries/Signals/Helpers/Helper.cpp
+@@ -521,5 +521,5 @@
+ 			},
+ 			[]( void* Value )
+ 			{
+-				static_cast<T*>( Value )->~T( );
++				std::destroy_at( static_cast<T*>( Value ) );
+ 			} };

@@ -16,7 +16,7 @@
 
 use serde_json::{Map, Value};
 use std::path::PathBuf;
-use std::sync::{OnceLock, Mutex};
+use std::sync::{Mutex, OnceLock};
 static SAVE_LOCK: Mutex<()> = Mutex::new(());
 
 /// Tipos de componente que a UI lib sabe montar. O `type` do `frontend/ui/settings/preferences.json`
@@ -50,7 +50,8 @@ static MANIFEST: &str = include_str!("../../../frontend/ui/settings/preferences.
 fn parsed() -> &'static Value {
     static PARSED: OnceLock<Value> = OnceLock::new();
     PARSED.get_or_init(|| {
-        let value: Value = serde_json::from_str(MANIFEST).expect("frontend/ui/settings/preferences.json inválido");
+        let value: Value =
+            serde_json::from_str(MANIFEST).expect("frontend/ui/settings/preferences.json inválido");
         validate(&value).expect("frontend/ui/settings/preferences.json inválido");
         value
     })
@@ -64,9 +65,9 @@ pub fn validate(value: &Value) -> Result<(), String> {
         .ok_or("frontend/ui/settings/preferences.json: falta `sections`")?;
     for section in sections {
         let name = section["name"].as_str().unwrap_or("?");
-        let components = section["components"]
-            .as_array()
-            .ok_or_else(|| format!("frontend/ui/settings/preferences.json: seção `{name}` sem `components`"))?;
+        let components = section["components"].as_array().ok_or_else(|| {
+            format!("frontend/ui/settings/preferences.json: seção `{name}` sem `components`")
+        })?;
         for component in components {
             validate_component(component, name)?;
         }
@@ -75,9 +76,9 @@ pub fn validate(value: &Value) -> Result<(), String> {
 }
 
 fn validate_component(component: &Value, section: &str) -> Result<(), String> {
-    let kind = component["type"]
-        .as_str()
-        .ok_or_else(|| format!("frontend/ui/settings/preferences.json: componente sem `type` na seção `{section}`"))?;
+    let kind = component["type"].as_str().ok_or_else(|| {
+        format!("frontend/ui/settings/preferences.json: componente sem `type` na seção `{section}`")
+    })?;
     if !KNOWN_TYPES.contains(&kind) {
         return Err(format!(
             "frontend/ui/settings/preferences.json: componente com type desconhecido `{kind}` na seção `{section}`"
@@ -95,9 +96,9 @@ fn validate_component(component: &Value, section: &str) -> Result<(), String> {
             return Ok(());
         }
     }
-    let id = component["id"]
-        .as_str()
-        .ok_or_else(|| format!("frontend/ui/settings/preferences.json: componente sem `id` na seção `{section}`"))?;
+    let id = component["id"].as_str().ok_or_else(|| {
+        format!("frontend/ui/settings/preferences.json: componente sem `id` na seção `{section}`")
+    })?;
     let _ = id;
     Ok(())
 }
@@ -147,7 +148,9 @@ pub fn get_ui_options(app: tauri::AppHandle) -> Result<Value, String> {
 #[tauri::command]
 pub fn set_ui_option(app: tauri::AppHandle, id: String, value: Value) -> Result<(), String> {
     if !component_ids().iter().any(|known| known == &id) {
-        return Err(format!("frontend/ui/settings/preferences.json: opção desconhecida `{id}`"));
+        return Err(format!(
+            "frontend/ui/settings/preferences.json: opção desconhecida `{id}`"
+        ));
     }
     let _guard = SAVE_LOCK.lock().map_err(|e| e.to_string())?;
     let mut saved = read_options(&app)?;
@@ -156,7 +159,8 @@ pub fn set_ui_option(app: tauri::AppHandle, id: String, value: Value) -> Result<
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|err| err.to_string())?;
     }
-    let text = serde_json::to_string_pretty(&Value::Object(saved)).map_err(|err| err.to_string())?;
+    let text =
+        serde_json::to_string_pretty(&Value::Object(saved)).map_err(|err| err.to_string())?;
     crate::desktop::data::write_atomic(&path, text.as_bytes())
 }
 
@@ -192,7 +196,9 @@ pub fn save_ui_options(app: tauri::AppHandle, values: Value) -> Result<(), Strin
     let accepted = component_ids();
     if let Some(input) = values.as_object() {
         for (id, value) in input {
-            if accepted.contains(id) { saved.insert(id.clone(), value.clone()); }
+            if accepted.contains(id) {
+                saved.insert(id.clone(), value.clone());
+            }
         }
     }
     let path = options_path(&app)?;

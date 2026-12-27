@@ -42,6 +42,7 @@
     group("Executor", w.ExecutorManifest.sections, w.ExecutorPreferences);
     w.ShowConfigSection = show;
     for (const c of manifestLeaves(w.ExecutorManifest)) {
+      if (c.available === false) w.Options[c.id]?.SetEnabled(false);
       if (c.persist === false) continue;
       const h = w.Options[c.id];
       w.ExecutorPreferences[c.id] = h.Value;

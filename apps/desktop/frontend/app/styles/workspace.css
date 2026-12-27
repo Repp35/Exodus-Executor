@@ -322,12 +322,16 @@
 }
 .emptyLog,
 .resultCount,
+.onlineState,
 .desc {
   color: var(--secondary);
   font-size: 11px;
 }
 .listTop {
   gap: 12px;
+}
+.onlineState {
+  margin-left: auto;
 }
 .listTop .btn {
   height: 34px;

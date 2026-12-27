@@ -67,18 +67,12 @@
           "title": "Automação",
           "components": [
             {
-              "id": "autoAttach",
-              "title": "Auto Attach",
-              "type": "toggle",
-              "default": true,
-              "description": "Conexão automática ao cliente"
-            },
-            {
               "id": "autoExecute",
               "title": "Auto Execute",
               "type": "toggle",
-              "default": true,
-              "description": "Preferência de execução automática"
+              "default": false,
+              "description": "Indisponível nesta versão. Preferência de execução automática",
+              "available": false
             }
           ]
         },
@@ -90,15 +84,17 @@
               "id": "multiInstance",
               "title": "Multi-instance",
               "type": "toggle",
-              "default": true,
-              "description": "Suporte a múltiplos clientes"
+              "default": false,
+              "description": "Indisponível nesta versão. Suporte a múltiplos clientes",
+              "available": false
             },
             {
               "id": "autoReconnect",
               "title": "Auto Reconnect",
               "type": "toggle",
-              "default": true,
-              "description": "Reconectar quando a sessão cair"
+              "default": false,
+              "description": "Indisponível nesta versão. Reconectar quando a sessão cair",
+              "available": false
             }
           ]
         }
