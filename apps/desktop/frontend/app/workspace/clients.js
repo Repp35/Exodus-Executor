@@ -21,6 +21,7 @@
     w.ShowClients = async () => {
       await w.EngineReady;
       await w.RefreshEngineStatus?.();
+      if (w.signal.aborted || w.closing) return;
       return w.Dialog({
         Title: "Clientes",
         Text: w.EngineStatus?.state !== "ready"

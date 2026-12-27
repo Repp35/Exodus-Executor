@@ -4,38 +4,51 @@
   ExodusExecutor.engine = (w, files, invoke = window.__TAURI__?.core?.invoke) => {
     let state = "unavailable";
     let busy = false;
-    let refreshing = false;
+    let refresh;
+    let initialization;
     let timer;
+    const closed = () => w.signal.aborted || w.closing;
 
-    async function refreshClients() {
-      if (!invoke || refreshing) return;
-      refreshing = true;
-      try {
-        w.SetClients(await invoke("engine_clients"));
-      } catch (error) {
-        w.SetClients([]);
-        w.Output?.append(`Clientes: ${String(error)}`, "error");
-      } finally {
-        refreshing = false;
-      }
+    function refreshClients() {
+      if (!invoke || closed()) return Promise.resolve();
+      if (refresh) return refresh;
+      refresh = (async () => {
+        try {
+          const clients = await invoke("engine_clients");
+          if (!closed()) w.SetClients(clients);
+        } catch (error) {
+          if (!closed()) {
+            w.SetClients([]);
+            w.Output?.append(`Clientes: ${String(error)}`, "error");
+          }
+        }
+      })().finally(() => { refresh = undefined; });
+      return refresh;
     }
 
-    async function initialize() {
-      if (!invoke) return;
+    function initialize() {
+      if (!invoke || closed()) return Promise.resolve();
+      if (initialization) return initialization;
       clearInterval(timer);
       timer = undefined;
-      try {
-        const status = await invoke("engine_status");
-        state = status?.state === "ready" ? "ready" : "unavailable";
-        w.EngineStatus = status;
-        if (!w.signal.aborted) await refreshClients();
-        if (state === "ready" && !w.signal.aborted) {
-          timer = setInterval(refreshClients, 3000);
+      initialization = (async () => {
+        try {
+          const status = await invoke("engine_status");
+          if (closed()) return;
+          state = status?.state === "ready" ? "ready" : "unavailable";
+          w.EngineStatus = status;
+          await refreshClients();
+          if (state === "ready" && !closed()) {
+            timer = setInterval(refreshClients, 3000);
+          }
+        } catch (error) {
+          if (closed()) return;
+          state = "unavailable";
+          w.EngineStatus = { state, error: String(error) };
+          w.SetClients([]);
         }
-      } catch (error) {
-        state = "unavailable";
-        w.EngineStatus = { state, error: String(error) };
-      }
+      })().finally(() => { initialization = undefined; });
+      return initialization;
     }
 
     w.signal.addEventListener("abort", () => clearInterval(timer), { once: true });
@@ -45,22 +58,26 @@
     w.EngineReady = started;
 
     async function execute(source = files.active()?.text) {
-      if (busy || w.signal.aborted || w.closing) return;
-      await started;
-      if (state !== "ready") await initialize();
-      if (state !== "ready")
-        return w.Notify("Execução indisponível", w.EngineStatus?.error || "O motor desta versão não iniciou.", "warn");
-      if (typeof source !== "string" || !source.trim())
-        return w.Notify("Script vazio", "Abra ou escreva um script primeiro.", "warn");
-      const clientIds = w.SelectedClientIds();
-      if (!clientIds.length)
-        return w.Notify("Nenhum cliente selecionado", "Abra Clientes e selecione um processo.", "warn");
+      if (busy || closed()) return;
+      // Claim the request before any await: clicks during startup must not queue
+      // duplicate executions. Always release it, including validation failures.
       busy = true;
       try {
+        if (typeof source !== "string" || !source.trim())
+          return w.Notify("Script vazio", "Abra ou escreva um script primeiro.", "warn");
+        await initialize();
+        if (closed()) return;
+        if (state !== "ready")
+          return w.Notify("Execução indisponível", w.EngineStatus?.error || "O motor desta versão não iniciou.", "warn");
+        const clientIds = [...new Set(w.SelectedClientIds())];
+        if (!clientIds.length)
+          return w.Notify("Nenhum cliente selecionado", "Abra Clientes e selecione um processo.", "warn");
         await invoke("engine_execute", { source, clientIds });
+        if (closed()) return;
         w.Output?.append(`Solicitação enviada para ${clientIds.length} cliente(s).`, "info");
         w.Notify("Solicitação enviada", `${clientIds.length} cliente(s).`, "success");
       } catch (error) {
+        if (closed()) return;
         w.Output?.append(`Falha no envio: ${String(error)}`, "error");
         w.Notify("Falha no envio", String(error), "error");
       } finally {
