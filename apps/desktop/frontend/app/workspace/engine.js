@@ -3,6 +3,7 @@
   ExodusExecutor.engine = (w, files, invoke = window.__TAURI__?.core?.invoke) => {
     const maxSourceBytes = 1024 * 1024;
     let state = "unavailable", busy = false, timer, statusRequest, clientsRequest;
+    const attaching = new Set(), retryAfter = new Map();
     const alive = () => !w.signal.aborted && !w.closing;
     const unavailable = (error) => ({ state: "unavailable", error });
     w.EngineStatus = unavailable("Abra o aplicativo desktop para consultar o motor.");
@@ -14,7 +15,16 @@
         try {
           const rows = await invoke("engine_clients");
           if (!Array.isArray(rows)) throw new Error("Lista de clientes inválida");
-          if (alive()) w.SetClients(rows);
+          if (alive()) {
+            w.SetClients(rows);
+            const present = new Set(rows.map(row => row.pid));
+            for (const pid of retryAfter.keys()) if (!present.has(pid)) retryAfter.delete(pid);
+            if (w.ExecutorPreferences?.autoAttach && state === "ready")
+              for (const row of rows)
+                if (row.state === "detected" && !attaching.has(row.id) &&
+                    Date.now() >= (retryAfter.get(row.pid) || 0))
+                  void attach(row.id);
+          }
         } catch (error) {
           if (alive()) {
             w.SetClients([]);
@@ -54,6 +64,25 @@
     w.signal.addEventListener("abort", () => clearInterval(timer), { once: true });
     w.RefreshClients = refreshClients;
     w.RefreshEngineStatus = initialize;
+    async function attach(clientId) {
+      if (!invoke || !alive() || attaching.has(clientId)) return false;
+      attaching.add(clientId);
+      try {
+        const receipt = await invoke("engine_attach", { clientId });
+        if (!alive()) return false;
+        if (receipt?.attached !== true) throw new Error("Attach não confirmado pelo motor.");
+        w.Output?.append(`Cliente ${clientId} conectado.`, "info");
+        await refreshClients();
+        return true;
+      } catch (error) {
+        retryAfter.set(Number(clientId), Date.now() + 30000);
+        if (alive()) w.Output?.append(`Attach ${clientId}: ${String(error)}`, "error");
+        return false;
+      } finally {
+        attaching.delete(clientId);
+      }
+    }
+    w.AttachClient = attach;
     const started = (w.EngineReady = initialize());
 
     async function execute(source = files.active()?.text) {

@@ -23,6 +23,7 @@ npm run dev
 - [Revisão local da PR #9](docs/revisao-pr9.md)
 - [Avaliação do Velocity e das referências](docs/avaliacao-velocity.md)
 
-O motor continua indisponível: descobrir clientes não significa conectar ou
-executar scripts. Editor, arquivos salvos e catálogo podem ser usados e testados
-independentemente do motor.
+O backend Windows oferece attach por um injetor local configurado pelo usuário e
+envio pelo named pipe documentado do Velocity. O projeto ainda não inclui
+injetor nem payload próprio: detectar clientes não significa executar scripts.
+Veja o contrato e as limitações em [Desenvolvimento](docs/desenvolvimento.md).

@@ -22,6 +22,7 @@ fn main() {
             workspace::scripts::save_script,
             workspace::engine::engine_status,
             workspace::engine::engine_clients,
+            workspace::engine::engine_attach,
             workspace::engine::engine_execute,
             workspace::preferences::get_executor_manifest,
             workspace::preferences::get_executor_options,

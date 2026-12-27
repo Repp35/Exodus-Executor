@@ -10,6 +10,7 @@ function setup(invoke) {
   const controller = new AbortController();
   const w = {
     signal: controller.signal,
+    ExecutorPreferences: { autoAttach: false },
     SetClients: value => rows.push(value),
     SelectedClientIds: () => ["client-1"],
     Notify: (...args) => notices.push(args),
@@ -137,5 +138,24 @@ test("a failed send releases the guard for a deliberate retry", async () => {
   await s.engine.execute();
   assert.equal(calls, 2);
   assert.equal(s.notices.at(-1)[0], "Solicitação aceita");
+  s.controller.abort();
+});
+
+test("auto attach tries a detected PID once and refreshes after confirmation", async () => {
+  let attached = false;
+  const s = setup(async command => {
+    if (command === "engine_status") return { state: "ready" };
+    if (command === "engine_clients")
+      return [{ id: "123", pid: 123, name: "Roblox", state: attached ? "attached" : "detected" }];
+    if (command === "engine_attach") {
+      attached = true;
+      return { attached: true };
+    }
+  });
+  s.w.ExecutorPreferences.autoAttach = true;
+  await s.engine.started;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(s.requests.filter(([cmd]) => cmd === "engine_attach").length, 1);
+  assert.equal(s.rows.at(-1)[0].state, "attached");
   s.controller.abort();
 });

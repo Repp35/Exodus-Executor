@@ -22,7 +22,7 @@ npm run dev
 | `frontend/app/workspace` | Editor, arquivos, catálogo, clientes e ponte com o backend |
 | `frontend/app/settings` | Preferências específicas do aplicativo |
 | `frontend/desktop` | Integração da janela com Tauri |
-| `src-tauri/src/workspace/engine` | Contrato nativo, tipos, validação e descoberta somente leitura |
+| `src-tauri/src/workspace/engine` | Contrato nativo, descoberta, attach externo e transporte por named pipe |
 | `src-tauri/src/desktop` | Janela e persistência nativa |
 | `scripts` | Preparação, checagem e captura da interface |
 | `tests` | Regressões de lógica e teste integrado da UI |
@@ -39,12 +39,27 @@ Os comandos são definidos em `src-tauri/src/workspace/engine/mod.rs`.
 | Comando | Entrada | Resposta |
 | --- | --- | --- |
 | `engine_status` | nenhuma | `{ protocolVersion: 1, state, engine, error, installedCandidates, maxSourceBytes }` |
-| `engine_clients` | nenhuma | `[{ id: string, name: string, pid: number, version: string ou null, state: "detected" }]` |
+| `engine_clients` | nenhuma | `[{ id: string, name: string, pid: number, version: string ou null, state: "detected" ou "attached" }]` |
+| `engine_attach` | `{ clientId: string }` | `{ attached: true }` após detectar o pipe do cliente |
 | `engine_execute` | `{ source: string, clientIds: string[] }` | `{ accepted: true }` somente após aceitação; erro em caso de falha |
 
-O backend atual **sempre informa `unavailable` e recusa execução**. Nenhum caminho
-atual produz `{ accepted: true }`. Descobrir um processo ou a pasta de uma
-instalação não confirma compatibilidade, conexão ou execução.
+No Windows, configure `EXODUS_INJECTOR_PATH` para um executável local compatível
+que aceite um PID decimal como argumento. O attach inicia esse executável e
+aguarda até 15 segundos pelo pipe
+`\\.\pipe\uoQcySKXSUxxJNpVQyatpHQwYoGfhcbh_<pid>`.
+O caminho também funciona com um payload já conectado por outro host. Clientes
+com pipe disponível aparecem como `attached`; a UI oferece Conectar para os
+demais. A preferência Auto Attach, desligada por padrão, tenta conectar cada
+cliente detectado e recua 30 segundos após falhas, inspirada no monitor de
+processos do Xeno.
+
+O transporte envia o script codificado em Base64 ao pipe, conforme a API
+decompilada do Velocity. `{ accepted: true }` indica que os bytes foram escritos,
+não que o Luau terminou ou sequer começou. **Este projeto ainda não contém o
+injetor PoolParty, as modificações de proteção nem o payload interno do Velocity.**
+O injetor externo precisa verificar a versão do Roblox e fornecer um payload
+compatível. Sem ele, não há execução no Roblox. Não baixe binários
+automaticamente nem interprete a saída do processo como prova de attach.
 
 A entrada aceita no máximo 1 MiB de código UTF-8, de 1 a 64 PIDs positivos,
 canônicos e sem duplicação. A validação nativa independe da interface. Uma
@@ -55,10 +70,11 @@ A ponte agrupa consultas simultâneas, bloqueia envios concorrentes e ignora
 respostas depois do fechamento da janela. Cancelar a UI não cancela uma operação
 nativa já enviada. Uma confirmação de recebimento não prova a conclusão do script.
 
-As preferências de automação ainda sem implementação aparecem desabilitadas.
-Novas instalações começam com essas opções desligadas; preferências existentes
-são preservadas, mas não executam ações. A [avaliação do Velocity](avaliacao-velocity.md)
-explica por que as referências não foram conectadas como um motor pronto.
+As demais preferências de automação sem implementação aparecem desabilitadas.
+Novas instalações começam com essas opções desligadas. O protocolo do pipe foi
+extraído da [análise do Velocity](https://github.com/ujjal-saha/velocity-reverse-eng);
+o monitor de clientes foi inspirado no
+[Xeno](https://github.com/tyronetheqt/Xeno).
 
 ## Busca de scripts
 

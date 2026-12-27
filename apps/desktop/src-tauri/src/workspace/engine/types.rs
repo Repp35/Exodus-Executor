@@ -25,3 +25,8 @@ pub struct EngineClient {
 pub struct ExecutionReceipt {
     pub accepted: bool,
 }
+
+#[derive(Serialize)]
+pub struct AttachReceipt {
+    pub attached: bool,
+}

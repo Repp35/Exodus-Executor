@@ -31,7 +31,7 @@
         Text: w.EngineStatus?.state !== "ready"
           ? (w.EngineStatus?.error || "Motor indisponível nesta versão") +
             (clients.length ? " · Clientes detectados, ainda sem attach" : "")
-          : clients.length ? "Selecione os clientes" : "Nenhum Roblox ativo",
+          : clients.length ? "Selecione os clientes ou conecte um processo" : "Nenhum Roblox ativo",
         Cancel: null,
         Ok: "Fechar",
         Build: (d) => {
@@ -46,9 +46,26 @@
                   ? [...selection.Value, client.id]
                   : selection.Value.filter((id) => id !== client.id),
               );
-            el("span", "", row, client.name +
+            const status = el("span", "", row, client.name +
               (client.version ? " · " + client.version : "") +
-              (client.state === "detected" ? " · detectado" : ""));
+              (client.state === "attached" ? " · conectado" : " · detectado"));
+            if (client.state !== "attached" && w.EngineStatus?.state === "ready") {
+              const attach = el("button", "", row, "Conectar");
+              attach.type = "button";
+              attach.onclick = async (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                attach.disabled = true;
+                const ok = await w.AttachClient(client.id);
+                if (ok) {
+                  status.textContent = client.name + " · conectado";
+                  attach.remove();
+                } else {
+                  attach.disabled = false;
+                  w.Notify("Falha no attach", "Veja o Output para detalhes.", "error");
+                }
+              };
+            }
           }
         },
       });

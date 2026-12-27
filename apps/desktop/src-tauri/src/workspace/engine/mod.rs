@@ -4,16 +4,34 @@ mod clients;
 mod installations;
 mod types;
 mod validation;
+#[cfg(windows)]
+mod velocity;
 
-use types::{EngineClient, EngineStatus, ExecutionReceipt};
+use types::{AttachReceipt, EngineClient, EngineStatus, ExecutionReceipt};
 
 #[tauri::command]
 pub fn engine_status() -> EngineStatus {
+    #[cfg(windows)]
+    let configured = std::env::var_os("EXODUS_INJECTOR_PATH")
+        .map(|p| std::path::Path::new(&p).is_file())
+        .unwrap_or(false);
+    #[cfg(windows)]
+    let attached = clients::discover()
+        .map(|rows| rows.iter().any(|c| c.state == "attached"))
+        .unwrap_or(false);
+    #[cfg(windows)]
+    let ready = configured || attached;
+    #[cfg(not(windows))]
+    let ready = false;
     EngineStatus {
         protocol_version: 1,
-        state: "unavailable",
+        state: if ready { "ready" } else { "unavailable" },
         engine: "Exodus Executor",
-        error: "O motor nativo da Exodus Executor ainda está em desenvolvimento",
+        error: if ready {
+            ""
+        } else {
+            "Configure EXODUS_INJECTOR_PATH ou conecte um payload compatível"
+        },
         installed_candidates: installations::discover(),
         max_source_bytes: validation::MAX_SOURCE_BYTES,
     }
@@ -28,9 +46,42 @@ pub fn engine_clients() -> Result<Vec<EngineClient>, String> {
 }
 
 #[tauri::command]
+pub fn engine_attach(client_id: String) -> Result<AttachReceipt, String> {
+    validation::validate_request("attach", std::slice::from_ref(&client_id))?;
+    #[cfg(windows)]
+    {
+        let pid = client_id.parse::<u32>().map_err(|e| e.to_string())?;
+        if !clients::discover()?.iter().any(|c| c.pid == pid) {
+            return Err("Cliente Roblox não encontrado".into());
+        }
+        velocity::attach(pid)?;
+        return Ok(AttachReceipt { attached: true });
+    }
+    #[cfg(not(windows))]
+    Err("Attach disponível somente no Windows".into())
+}
+
+#[tauri::command]
 pub fn engine_execute(source: String, client_ids: Vec<String>) -> Result<ExecutionReceipt, String> {
     validation::validate_request(&source, &client_ids)?;
-    Err("O motor nativo da Exodus Executor ainda não está disponível".into())
+    #[cfg(windows)]
+    {
+        let running = clients::discover()?;
+        let mut selected = Vec::with_capacity(client_ids.len());
+        for id in client_ids {
+            let pid = id.parse::<u32>().map_err(|e| e.to_string())?;
+            if !running.iter().any(|c| c.pid == pid && c.state == "attached") {
+                return Err(format!("Cliente {pid} não está conectado"));
+            }
+            selected.push(pid);
+        }
+        for pid in selected {
+            velocity::send(pid, &source)?;
+        }
+        return Ok(ExecutionReceipt { accepted: true });
+    }
+    #[cfg(not(windows))]
+    Err("Execução disponível somente no Windows".into())
 }
 
 #[cfg(test)]
@@ -39,6 +90,7 @@ mod tests {
 
     #[test]
     fn unavailable_engine_never_accepts_a_request() {
+        #[cfg(not(windows))]
         assert_eq!(engine_status().state, "unavailable");
         assert!(engine_execute("print(1)".into(), vec!["123".into()]).is_err());
     }

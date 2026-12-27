@@ -71,8 +71,7 @@ window.ExodusExecutorManifest = {
               "title": "Auto Attach",
               "type": "toggle",
               "default": false,
-              "description": "Indisponível nesta versão. Conexão automática ao cliente",
-              "available": false
+              "description": "Tentar conectar clientes Roblox detectados automaticamente"
             },
             {
               "id": "autoExecute",
