@@ -41,7 +41,7 @@ pub fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
 }
 
 fn ensure_layout(path: &Path) -> Result<(), String> {
-    for name in ["configs", "workspace", "assets"] {
+    for name in ["configs", "scripts", "autoexec", "workspace", "assets"] {
         std::fs::create_dir_all(path.join(name)).map_err(|err| err.to_string())?;
     }
     let css = path.join("assets/custom.css");
@@ -55,8 +55,25 @@ fn ensure_layout(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
+fn copy_directory(old: &Path, new: &Path) -> Result<(), String> {
+    for entry in std::fs::read_dir(old).map_err(|err| err.to_string())? {
+        let entry = entry.map_err(|err| err.to_string())?;
+        let source = entry.path();
+        let destination = new.join(entry.file_name());
+        let metadata = std::fs::symlink_metadata(&source).map_err(|err| err.to_string())?;
+        if metadata.file_type().is_symlink() { continue; }
+        if metadata.is_dir() {
+            std::fs::create_dir_all(&destination).map_err(|err| err.to_string())?;
+            copy_directory(&source, &destination)?;
+        } else if metadata.is_file() && !destination.exists() {
+            write_atomic(&destination, &std::fs::read(source).map_err(|err| err.to_string())?)?;
+        }
+    }
+    Ok(())
+}
+
 fn copy_user_data(old: &Path, new: &Path) -> Result<(), String> {
-    for name in ["options.json", "executor-options.json", "workspace/state.json",
+    for name in ["options.json", "executor-options.json", "workspace/state.json", "configs/session.json",
         "assets/custom.css", "assets/wallpaper.jpg", "assets/wallpaper.png", "assets/wallpaper.webp"] {
         let from = old.join(name);
         let to = new.join(name);
@@ -64,6 +81,12 @@ fn copy_user_data(old: &Path, new: &Path) -> Result<(), String> {
             let bytes = std::fs::read(&from).map_err(|err| err.to_string())?;
             write_atomic(&to, &bytes)?;
         }
+    }
+    for name in ["scripts", "autoexec", "workspace"] {
+        let directory = old.join(name);
+        if !directory.is_dir() { continue; }
+        // Subpastas de workspace criadas por scripts também sobrevivem à troca de pasta.
+        copy_directory(&directory, &new.join(name))?;
     }
     let configs = old.join("configs");
     if configs.is_dir() {

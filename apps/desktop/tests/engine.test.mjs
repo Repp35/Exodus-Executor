@@ -5,11 +5,12 @@ import vm from "node:vm";
 
 const source = readFileSync(new URL("../frontend/app/workspace/engine.js", import.meta.url), "utf8");
 
-function setup(invoke) {
+function setup(invoke, autoExecute = false) {
   const requests = [], notices = [], output = [], rows = [], statuses = [];
   const controller = new AbortController();
   const w = {
     signal: controller.signal,
+    ExecutorPreferences: { autoExecute },
     SetClients: value => rows.push(value),
     SetStatus: value => statuses.push(value),
     SelectedClientIds: () => ["client-1"],
@@ -174,5 +175,21 @@ test("ignores malformed client rows without breaking discovery", async () => {
     [null, { id: "123", pid: 123, name: "Roblox", state: "attached" }]);
   await s.engine.started;
   assert.equal(s.statuses.at(-1), true);
+  s.controller.abort();
+});
+
+test("auto execute sends files once per connected client and again after reconnection", async () => {
+  let connected = true;
+  const s = setup(async command => command === "engine_status" ? { state: "ready" } :
+    command === "engine_clients" ? (connected ? [{ id: "123", pid: 123, state: "attached" }] : []) :
+    command === "engine_auto_execute" ? ["startup.luau"] : { accepted: true }, true);
+  await s.engine.started;
+  await s.engine.refreshClients();
+  assert.equal(s.requests.filter(([command]) => command === "engine_auto_execute").length, 1);
+  connected = false;
+  await s.engine.refreshClients();
+  connected = true;
+  await s.engine.refreshClients();
+  assert.equal(s.requests.filter(([command]) => command === "engine_auto_execute").length, 2);
   s.controller.abort();
 });

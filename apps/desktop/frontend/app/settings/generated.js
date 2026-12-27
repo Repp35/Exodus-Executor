@@ -71,8 +71,7 @@ window.ExodusExecutorManifest = {
               "title": "Auto Execute",
               "type": "toggle",
               "default": false,
-              "description": "Indisponível nesta versão. Preferência de execução automática",
-              "available": false
+              "description": "Executa arquivos de autoexec ao conectar cada cliente"
             }
           ]
         },
@@ -256,10 +255,10 @@ window.ExodusExecutorManifest = {
             {
               "config": false,
               "default": "",
-              "description": "Onde ficam as configs e os arquivos da UI",
+              "description": "Scripts salvos, sessão, workspace e assets editáveis",
               "id": "baseFolder",
               "persist": false,
-              "title": "Pasta do executor",
+              "title": "Pasta de dados",
               "type": "input"
             },
             {

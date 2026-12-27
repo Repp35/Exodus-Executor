@@ -53,12 +53,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: lfdyn/RobloxExecutor
-          ref: 2634dbf32b5c2699385b52dd403c5227484d55ae
-          path: payload-source
-          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -70,39 +64,10 @@ jobs:
       - run: npm ci
       - run: npm run stage
       - run: npm test
-      - name: Preparar compilador C++
-        uses: ilammy/msvc-dev-cmd@v1
-      - name: Compilar injetor incluído no instalador
-        shell: cmd
-        run: |
-          if not exist src-tauri\resources mkdir src-tauri\resources
-          cl /nologo /std:c++17 /O2 /EHsc /W4 /Fesrc-tauri\resources\exodus_injector.exe ..\..\integrations\injector\exodus_injector.cpp
-      - name: Compilar payload Alpen incluído no instalador
-        shell: pwsh
-        working-directory: payload-source
-        run: |
-          git apply "$env:GITHUB_WORKSPACE/integrations/alpen/per-client-file.patch"
-          if ($LASTEXITCODE -ne 0) { throw 'Falha ao aplicar o patch por PID' }
-          git apply "$env:GITHUB_WORKSPACE/integrations/alpen/msvc-build.patch"
-          if ($LASTEXITCODE -ne 0) { throw 'Falha ao aplicar o patch MSVC' }
-          $output = Join-Path $env:GITHUB_WORKSPACE 'apps/desktop/src-tauri/resources'
-          msbuild Alpen.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 "/p:OutDir=$output/"
-          if ($LASTEXITCODE -ne 0) { throw 'Falha ao compilar module.dll' }
-          if (!(Test-Path (Join-Path $output 'module.dll'))) { throw 'module.dll não foi gerada' }
       - name: Formatar código nativo
         run: cargo fmt --manifest-path src-tauri/Cargo.toml
-      - run: npm run check:native
       - uses: actions/upload-artifact@v4
         with:
-          name: cargo-lock
-          path: apps/desktop/src-tauri/Cargo.lock
-      - run: npm run package:windows
-      - name: Publicar executáveis de teste
-        uses: actions/upload-artifact@v4
-        with:
-          name: exodus-windows-test-${{ github.run_number }}
-          path: |
-            apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
-            docs/teste-windows.md
-          if-no-files-found: error
-          retention-days: 14
+          name: rust-formatted
+          path: apps/desktop/src-tauri/src/
+      - run: npm run check:native

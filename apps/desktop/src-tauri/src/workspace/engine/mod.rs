@@ -1,20 +1,20 @@
 //! Native application contract. Discovery does not imply attachment or execution.
 #[cfg(windows)]
-mod alpen;
+pub(super) mod alpen;
 #[cfg(windows)]
-mod clients;
+pub(super) mod clients;
 #[cfg(windows)]
 mod injector;
 mod installations;
 mod types;
-mod validation;
+pub(super) mod validation;
 #[cfg(windows)]
-mod velocity;
+pub(super) mod velocity;
 
 use types::{AttachReceipt, EngineClient, EngineStatus, ExecutionReceipt};
 
 #[cfg(windows)]
-fn alpen_mode() -> bool {
+pub(super) fn alpen_mode() -> bool {
     std::env::var("EXODUS_ENGINE").is_ok_and(|value| value.eq_ignore_ascii_case("alpen"))
 }
 

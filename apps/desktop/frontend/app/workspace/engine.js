@@ -4,6 +4,7 @@
     const maxSourceBytes = 1024 * 1024;
     let state = "unavailable", busy = false, timer, statusRequest, clientsRequest;
     const attaching = new Map(), retryAfter = new Map();
+    const autoExecuted = new Set();
     const alive = () => !w.signal.aborted && !w.closing;
     const unavailable = (error) => ({ state: "unavailable", error });
     w.EngineStatus = unavailable("Abra o aplicativo desktop para consultar o motor.");
@@ -11,6 +12,21 @@
       w.SetClients(rows);
       w.SetStatus?.(rows.some(row => row?.state === "attached"));
     };
+
+    async function autoExecute(row) {
+      const pid = row.pid;
+      autoExecuted.add(pid);
+      try {
+        const names = await invoke("engine_auto_execute", { clientId: row.id });
+        if (alive() && names?.length)
+          w.Output?.append(`Auto Execute: ${names.length} script(s) enviados ao cliente ${pid}.`, "info");
+      } catch (error) {
+        if (alive()) {
+          w.Output?.append(`Auto Execute ${pid}: ${String(error)}`, "error");
+          w.Notify("Auto Execute falhou", String(error), "error");
+        }
+      }
+    }
 
     function refreshClients() {
       if (!invoke || !alive()) return Promise.resolve();
@@ -23,6 +39,11 @@
             publishClients(rows);
             const present = new Set(rows.filter(Boolean).map(row => row.pid));
             for (const pid of retryAfter.keys()) if (!present.has(pid)) retryAfter.delete(pid);
+            for (const pid of autoExecuted) if (!present.has(pid)) autoExecuted.delete(pid);
+            if (w.ExecutorPreferences?.autoExecute)
+              for (const row of rows)
+                if (row?.state === "attached" && !autoExecuted.has(row.pid))
+                  void autoExecute(row);
             if (state === "ready")
               for (const row of rows)
                 if (row?.state === "detected" && !attaching.has(row.id) &&

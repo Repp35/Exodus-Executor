@@ -44,6 +44,7 @@ fn main() {
             workspace::scripts::save_script,
             workspace::storage::read_workspace,
             workspace::storage::write_workspace,
+            workspace::autoexec::engine_auto_execute,
             desktop::assets::get_user_assets,
             desktop::update::apply_available_update,
             workspace::engine::engine_status,
