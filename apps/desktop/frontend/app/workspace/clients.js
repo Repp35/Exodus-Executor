@@ -17,7 +17,7 @@
         return true;
       });
       let selected = clients
-        .filter((c) => selection.Value.includes(c.id))
+        .filter((c) => c.state === "attached" && selection.Value.includes(c.id))
         .map((c) => c.id);
       const attached = clients.filter((c) => c.state === "attached");
       if (automaticSelection && attached.length > 1 &&
@@ -50,6 +50,7 @@
             const input = el("input", "", row);
             input.type = "checkbox";
             input.checked = selection.Value.includes(client.id);
+            input.disabled = client.state !== "attached";
             input.onchange = () => {
               automaticSelection = null;
               selection.SetValue(

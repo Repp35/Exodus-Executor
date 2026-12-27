@@ -1,9 +1,10 @@
 import { readdir, readFile, access } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const repository = fileURLToPath(new URL("../../../", import.meta.url));
 let checked = 0;
 async function walk(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -24,4 +25,31 @@ for (const file of ["index.html", "demo.html"]) {
     if (!/^https?:/.test(asset)) await access(join(root, "frontend", asset));
   }
 }
-console.log(`${checked} arquivos JS válidos; JSON e referências HTML verificados.`);
+let links = 0;
+async function checkLinks(file) {
+  const content = await readFile(file, "utf8");
+  const targets = [
+    ...content.matchAll(/\]\(([^\s)]+)\)/g),
+    ...content.matchAll(/<(?:img|a)\b[^>]*\b(?:src|href)="([^"]+)"/g),
+  ];
+  for (const [, target] of targets) {
+    if (/^(?:[a-z][a-z\d+.-]*:|#)/i.test(target)) continue;
+    const path = decodeURIComponent(target.split(/[?#]/)[0]);
+    if (!path) continue;
+    await access(resolve(dirname(file), path)).catch(() => {
+      throw new Error(`Link local inexistente em ${file}: ${target}`);
+    });
+    links++;
+  }
+}
+async function checkMarkdown(directory) {
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const file = join(directory, entry.name);
+    if (entry.isDirectory()) { await checkMarkdown(file); continue; }
+    if (entry.name.endsWith(".md")) await checkLinks(file);
+  }
+}
+await checkMarkdown(join(repository, "docs"));
+await checkMarkdown(join(repository, "integrations"));
+await checkLinks(join(repository, "README.md"));
+console.log(`${checked} arquivos JS válidos; JSON, referências HTML e ${links} links locais verificados.`);

@@ -56,6 +56,14 @@ try {
     ]);
     return Exodus.SelectedClientIds();
   }), []);
+  assert.deepEqual(await page.evaluate(() => {
+    Exodus.SetClients([{ id: "456", name: "Roblox", state: "attached" }]);
+    return Exodus.SelectedClientIds();
+  }), ["456"]);
+  assert.deepEqual(await page.evaluate(() => {
+    Exodus.SetClients([{ id: "456", name: "Roblox", state: "detected" }]);
+    return Exodus.SelectedClientIds();
+  }), []);
   await page.evaluate(() => Exodus.SetClients([]));
   assert.equal(await page.evaluate(() => Exodus.Options.autoExecute.Element.inert), true);
 

@@ -7,7 +7,7 @@ const context = vm.createContext({
   ExodusExecutor: {}, ExodusCore: {}, URL, URLSearchParams,
   TextEncoder, TextDecoder, AbortController, setTimeout, clearTimeout,
 });
-for (const file of ["shared.js", "scriptblox.js"])
+for (const file of ["shared.js", "search/provider.js"])
   vm.runInContext(readFileSync(new URL("../frontend/app/workspace/" + file, import.meta.url), "utf8"), context);
 const search = context.ExodusExecutor.searchScriptBlox;
 const item = (overrides = {}) => ({ _id: "a", title: "Example", script: "print(1)", scriptType: "free", isPatched: false, ...overrides });

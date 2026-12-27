@@ -168,3 +168,11 @@ test("auto attach is unconditional and status follows confirmed clients", async 
   assert.equal(s.statuses.at(-1), false);
   s.controller.abort();
 });
+
+test("ignores malformed client rows without breaking discovery", async () => {
+  const s = setup(command => command === "engine_status" ? { state: "ready" } :
+    [null, { id: "123", pid: 123, name: "Roblox", state: "attached" }]);
+  await s.engine.started;
+  assert.equal(s.statuses.at(-1), true);
+  s.controller.abort();
+});

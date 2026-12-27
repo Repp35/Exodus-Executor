@@ -92,8 +92,8 @@ Windows, mas não foi disparado porque o trabalho é exclusivamente local.
    enumeração de processos, permissões, atalhos, diálogos de arquivo, fechamento
    e persistência nativa. A checagem de navegador não substitui isso.
 3. **Referências:** não foi identificado um SDK oficial de Velocity pronto para
-   esta integração. A [avaliação documental](avaliacao-velocity.md) detalha
-   diferenças de runtime, versões, dependências, atualizador e licenças.
+   esta integração. A avaliação documental citada na revisão original não
+   integra este repositório.
 4. **Distribuição:** não foram produzidos instaladores, assinatura de código ou
    evidência de publicação. O repositório também não declara uma licença própria
    na raiz; essa escolha cabe ao titular antes de distribuir como open source.

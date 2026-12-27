@@ -20,6 +20,7 @@ npm run dev
 | --- | --- |
 | `frontend/ui` | Componentes, temas e preferências da biblioteca visual |
 | `frontend/app/workspace` | Editor, arquivos, catálogo, clientes e ponte com o backend |
+| `frontend/app/workspace/search` | Busca local e provedor de catálogo online |
 | `frontend/app/settings` | Preferências específicas do aplicativo |
 | `frontend/desktop` | Integração da janela com Tauri |
 | `src-tauri/src/workspace/engine` | Contrato nativo, descoberta, attach externo e transporte por named pipe |
@@ -80,7 +81,9 @@ está disponível; os dados de descoberta podem ficar desatualizados.
 
 A ponte agrupa consultas simultâneas, bloqueia envios concorrentes e ignora
 respostas depois do fechamento da janela. Cancelar a UI não cancela uma operação
-nativa já enviada. Uma confirmação de recebimento não prova a conclusão do script.
+nativa já enviada. Descoberta, conexão e envio usam tarefas nativas separadas
+para não bloquear a interface durante a espera do cliente. Uma confirmação de
+recebimento não prova a conclusão do script.
 
 As demais preferências de automação sem implementação aparecem desabilitadas.
 Novas instalações começam com essas opções desligadas. O protocolo do pipe foi
@@ -127,4 +130,5 @@ fica em `apps/desktop/test-results/workspace.png`, ignorada pelo Git.
 `.github/workflows/quality.yml` verifica frontend/UI no Linux e testes/build
 nativos no Windows. O workflow de capturas existente permanece separado.
 
-Limitações e resultados desta revisão: [revisão da PR #9](revisao-pr9.md).
+Notas históricas de implementação estão em `docs/archive/`; a documentação
+acima descreve o contrato atual.

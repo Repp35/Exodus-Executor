@@ -11,8 +11,9 @@ O aplicativo usa WebView2. A interface, o editor, a biblioteca de scripts,
 o catálogo e a detecção de processos podem ser testados com esse build.
 O instalador de teste inclui a DLL compilada do código Alpen fixado no workflow.
 
-Instale e abra o Roblox. O Exodus detecta o processo; selecione o cliente e
-clique em Conectar. O app procura o payload empacotado, seleciona o modo Alpen
+Instale e abra o Roblox. O Exodus detecta o processo e tenta conectar
+automaticamente. Se a conexão falhar, selecione o cliente e clique em Conectar
+para tentar novamente. O app procura o payload empacotado, seleciona o modo Alpen
 e usa seu injetor para carregar a DLL naquele PID. Consulte
 `integrations/alpen/README.md` para limitações de compatibilidade.
 
