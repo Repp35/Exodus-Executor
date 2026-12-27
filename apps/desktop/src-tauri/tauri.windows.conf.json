@@ -43,5 +43,10 @@
         }
       ]
     }
+  },
+  "bundle": {
+    "resources": {
+      "resources/exodus_injector.exe": "exodus_injector.exe"
+    }
   }
 }

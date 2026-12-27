@@ -6,3 +6,6 @@ apps/desktop/src-tauri/gen/
 
 /exodus-capturas/
 /apps/desktop/exodus-capturas/
+/apps/desktop/src-tauri/resources/
+/apps/desktop/src-tauri/tauri.private.conf.json
+/integrations/injector/x64/

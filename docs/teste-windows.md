@@ -9,13 +9,12 @@ da execução do branch `improvement/pr-consolidated`. Ele contém:
 
 O aplicativo usa WebView2. A interface, o editor, a biblioteca de scripts,
 o catálogo e a detecção de processos podem ser testados com esse build.
-Um EXE isolado não inclui um injetor nem uma DLL de payload.
+O instalador público inclui a interface e o injetor, mas não a DLL Alpen de terceiros.
 
 Para testar o fluxo experimental Alpen, compile a DLL do ZIP fornecido pelo
-usuário com o patch em `integrations/alpen/per-client-file.patch`, configure
-`EXODUS_ENGINE=alpen` e `EXODUS_ALPEN_MODULE_PATH` para a DLL compilada.
-O attach automático exige ainda um injetor local compatível configurado em
-`EXODUS_INJECTOR_PATH`. Consulte `integrations/alpen/README.md`.
+usuário com `integrations/alpen/build-private.ps1` no Windows. Esse processo
+inclui o payload e o carregador no instalador privado, sem configuração manual
+de caminhos. Consulte `integrations/alpen/README.md`.
 
 Quando o motor estiver indisponível, o Exodus informa isso na interface.
 O resultado `accepted` confirma apenas o envio, não a conclusão do script.

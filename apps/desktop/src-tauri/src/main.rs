@@ -3,6 +3,7 @@
 mod desktop;
 mod ui;
 mod workspace;
+use tauri::Manager;
 
 fn main() {
     tauri::Builder::default()
@@ -18,6 +19,21 @@ fn main() {
                 .skip_initial_state("main")
                 .build(),
         )
+        .setup(|app| {
+            // A private package may include module.dll as a Tauri resource.
+            // Resolve it at startup so every engine command uses the same path.
+            if std::env::var_os("EXODUS_ALPEN_MODULE_PATH").is_none() {
+                if let Ok(path) = app.path().resolve("module.dll", tauri::path::BaseDirectory::Resource) {
+                    if path.is_file() {
+                        std::env::set_var("EXODUS_ALPEN_MODULE_PATH", path);
+                        if std::env::var_os("EXODUS_ENGINE").is_none() {
+                            std::env::set_var("EXODUS_ENGINE", "alpen");
+                        }
+                    }
+                }
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             workspace::scripts::save_script,
             workspace::engine::engine_status,

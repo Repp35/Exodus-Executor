@@ -28,9 +28,10 @@ fn attached(pid: u32) -> bool {
 }
 
 #[tauri::command]
-pub fn engine_status() -> EngineStatus {
+pub fn engine_status(app: tauri::AppHandle) -> EngineStatus {
     #[cfg(windows)]
-    let configured = injector::configured() && (!alpen_mode() || alpen::configured_module().is_some());
+    let configured = injector::configured(&app, alpen_mode())
+        && (!alpen_mode() || alpen::configured_module().is_some());
     #[cfg(windows)]
     let attached = clients::discover()
         .map(|rows| rows.iter().any(|c| c.state == "attached"))
@@ -39,6 +40,8 @@ pub fn engine_status() -> EngineStatus {
     let ready = configured || attached;
     #[cfg(not(windows))]
     let ready = false;
+    #[cfg(not(windows))]
+    let _ = app;
     EngineStatus {
         protocol_version: 1,
         state: if ready { "ready" } else { "unavailable" },
@@ -62,7 +65,7 @@ pub fn engine_clients() -> Result<Vec<EngineClient>, String> {
 }
 
 #[tauri::command]
-pub fn engine_attach(client_id: String) -> Result<AttachReceipt, String> {
+pub fn engine_attach(app: tauri::AppHandle, client_id: String) -> Result<AttachReceipt, String> {
     validation::validate_request("attach", std::slice::from_ref(&client_id))?;
     #[cfg(windows)]
     {
@@ -71,14 +74,17 @@ pub fn engine_attach(client_id: String) -> Result<AttachReceipt, String> {
             return Err("Cliente Roblox não encontrado".into());
         }
         if alpen_mode() {
-            alpen::attach(pid)?;
+            alpen::attach(pid, &app)?;
         } else {
-            velocity::attach(pid)?;
+            velocity::attach(pid, &app)?;
         }
         return Ok(AttachReceipt { attached: true });
     }
     #[cfg(not(windows))]
-    Err("Attach disponível somente no Windows".into())
+    {
+        let _ = app;
+        Err("Attach disponível somente no Windows".into())
+    }
 }
 
 #[tauri::command]
@@ -115,7 +121,8 @@ mod tests {
     #[test]
     fn unavailable_engine_never_accepts_a_request() {
         #[cfg(not(windows))]
-        assert_eq!(engine_status().state, "unavailable");
+        // Engine status requires a live Tauri AppHandle; request validation
+        // can be tested independently without creating an app runtime.
         assert!(engine_execute("print(1)".into(), vec!["123".into()]).is_err());
     }
 }

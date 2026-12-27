@@ -63,6 +63,15 @@ jobs:
       - run: rustup default stable
       - run: npm ci
       - run: npm run stage
+      - name: Preparar compilador C++
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Compilar injetor incluído no instalador
+        shell: cmd
+        run: |
+          if not exist src-tauri\resources mkdir src-tauri\resources
+          cl /nologo /std:c++17 /O2 /EHsc /W4 /Fesrc-tauri\resources\exodus_injector.exe ..\..\integrations\injector\exodus_injector.cpp
+      - name: Formatar código nativo
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml
       - run: npm run check:native
       - run: npm run package:windows
       - name: Publicar executáveis de teste

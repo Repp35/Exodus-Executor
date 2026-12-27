@@ -1,34 +1,59 @@
-//! Launches a user-supplied injector and checks the actual payload readiness.
+//! Launches the bundled module loader (or an explicitly configured injector)
+//! and checks actual payload readiness before reporting attach.
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Command, Stdio},
+    io::Read,
     thread,
     time::{Duration, Instant},
 };
+use tauri::{path::BaseDirectory, Manager};
 
 const ATTACH_TIMEOUT: Duration = Duration::from_secs(15);
 
-pub fn configured() -> bool {
+fn external() -> Option<PathBuf> {
     std::env::var_os("EXODUS_INJECTOR_PATH")
-        .is_some_and(|p| std::path::Path::new(&p).is_file())
+        .map(PathBuf::from)
+        .filter(|path| path.is_file())
 }
 
-pub fn attach(pid: u32, ready: impl Fn(u32) -> bool, channel: &str) -> Result<(), String> {
+fn bundled(app: &tauri::AppHandle) -> Option<PathBuf> {
+    app.path()
+        .resolve("exodus_injector.exe", BaseDirectory::Resource)
+        .ok()
+        .filter(|path| path.is_file())
+}
+
+pub fn configured(app: &tauri::AppHandle, module: bool) -> bool {
+    if module { bundled(app).is_some() || external().is_some() } else { external().is_some() }
+}
+
+pub fn attach(
+    pid: u32,
+    ready: impl Fn(u32) -> bool,
+    channel: &str,
+    module: Option<&Path>,
+    app: &tauri::AppHandle,
+) -> Result<(), String> {
     if ready(pid) {
         return Ok(());
     }
-    let path = std::env::var_os("EXODUS_INJECTOR_PATH")
-        .filter(|p| !p.is_empty())
-        .map(PathBuf::from)
-        .ok_or("Configure EXODUS_INJECTOR_PATH para um injetor compatível")?;
+    let built_in = module.is_some() && external().is_none();
+    let path = external()
+        .or_else(|| module.and_then(|_| bundled(app)))
+        .ok_or("Injetor compatível não encontrado")?;
     if !path.is_file() {
         return Err("O injetor configurado não é um arquivo".into());
     }
-    let mut child = Command::new(&path)
-        .arg(pid.to_string())
+    let mut command = Command::new(&path);
+    command.arg(pid.to_string());
+    if built_in {
+        command.arg(module.expect("built-in injector requires module"));
+    }
+    let mut child = command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| format!("Falha ao iniciar injetor: {e}"))?;
     let started = Instant::now();
@@ -44,7 +69,11 @@ pub fn attach(pid: u32, ready: impl Fn(u32) -> bool, channel: &str) -> Result<()
                 }
                 thread::sleep(Duration::from_millis(100));
             }
-            return Err(format!("Injetor terminou ({status}), mas {channel} não apareceu"));
+            let mut detail = String::new();
+            if let Some(mut stderr) = child.stderr.take() {
+                let _ = stderr.read_to_string(&mut detail);
+            }
+            return Err(format!("Injetor terminou ({status}), mas {channel} não apareceu: {}", detail.trim()));
         }
         if started.elapsed() >= ATTACH_TIMEOUT {
             let _ = child.kill();

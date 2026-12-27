@@ -59,11 +59,10 @@ pub fn loaded(pid: u32) -> bool {
     matched
 }
 
-pub fn attach(pid: u32) -> Result<(), String> {
-    if configured_module().is_none() {
-        return Err("Configure EXODUS_ALPEN_MODULE_PATH para a DLL compilada".into());
-    }
-    super::injector::attach(pid, loaded, "a DLL Alpen no cliente")
+pub fn attach(pid: u32, app: &tauri::AppHandle) -> Result<(), String> {
+    let module = configured_module()
+        .ok_or("Configure EXODUS_ALPEN_MODULE_PATH para a DLL compilada")?;
+    super::injector::attach(pid, loaded, "a DLL Alpen no cliente", Some(&module), app)
 }
 
 fn script_path(pid: u32) -> Result<PathBuf, String> {

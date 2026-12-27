@@ -22,8 +22,8 @@ pub fn pipe_available(pid: u32) -> bool {
     matches!(std::io::Error::last_os_error().raw_os_error(), Some(121 | 231))
 }
 
-pub fn attach(pid: u32) -> Result<(), String> {
-    super::injector::attach(pid, pipe_available, "o canal do cliente")
+pub fn attach(pid: u32, app: &tauri::AppHandle) -> Result<(), String> {
+    super::injector::attach(pid, pipe_available, "o canal do cliente", None, app)
 }
 
 fn encode_base64(data: &[u8]) -> String {
