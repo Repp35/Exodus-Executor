@@ -25,6 +25,7 @@ npm run dev
 
 O backend Windows oferece attach por um injetor local configurado pelo usuário e
 envio pelo named pipe documentado do Velocity ou pelo arquivo por PID do
-[payload Alpen fornecido](integrations/alpen/README.md). O projeto ainda não
-inclui injetor próprio: detectar clientes não significa executar scripts.
+[payload Alpen fornecido](integrations/alpen/README.md). O instalador Windows inclui um injetor para o payload Alpen; o modo Velocity
+requer um injetor compatível configurado. Detectar clientes não significa
+que o payload esteja conectado ou que scripts tenham sido executados.
 Veja o contrato e as limitações em [Desenvolvimento](docs/desenvolvimento.md).
