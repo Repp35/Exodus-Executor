@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod desktop;
+mod engine;
 mod workspace;
 mod ui;
 
@@ -13,6 +14,9 @@ fn main() {
             .skip_initial_state("main").build())
         .invoke_handler(tauri::generate_handler![
             workspace::scripts::save_script,
+            engine::engine_status,
+            engine::engine_clients,
+            engine::engine_execute,
             workspace::preferences::get_executor_manifest,
             workspace::preferences::get_executor_options,
             workspace::preferences::set_executor_options,
