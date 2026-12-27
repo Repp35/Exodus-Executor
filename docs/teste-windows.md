@@ -2,7 +2,7 @@
 
 O workflow `Qualidade` compila o aplicativo no Windows e anexa o artefato
 `exodus-windows-test-<número>` à execução no GitHub Actions. Baixe o ZIP
-da execução do branch `improvement/pr-consolidated`. Ele contém:
+da execução mais recente do branch `main`. Ele contém:
 
 - `Exodus Executor_0.1.0_x64-setup.exe`: instalador NSIS com a interface,
   o injetor e o payload Alpen.
