@@ -25,7 +25,7 @@
       true,
     );
     foot("Clientes", "link", () => w.ShowClients(), true);
-    foot("Executar", "play", execute, true, "Executar", "execute").id = "play";
+    foot("Executar", "play", () => execute(), true, "Executar", "execute").id = "play";
     document.addEventListener(
       "keydown",
       (e) => {

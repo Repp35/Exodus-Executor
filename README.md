@@ -5,6 +5,6 @@
   <img src="screen/ghost.png" width="840" alt="Exodus Executor no tema Ghost">
 </div>
 
-Interface desktop em desenvolvimento. A execução de scripts está prevista para uma etapa futura.
+Interface desktop em desenvolvimento. No Windows, é possível enviar scripts a uma instância local do Xeno que já esteja em execução. O Exodus não instala nem inicia o Xeno.
 
 [Desenvolvimento](docs/desenvolvimento.md)

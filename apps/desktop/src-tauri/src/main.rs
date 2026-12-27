@@ -13,6 +13,8 @@ fn main() {
             .skip_initial_state("main").build())
         .invoke_handler(tauri::generate_handler![
             workspace::scripts::save_script,
+            workspace::engine::list_roblox_clients,
+            workspace::engine::execute_roblox_script,
             workspace::preferences::get_executor_manifest,
             workspace::preferences::get_executor_options,
             workspace::preferences::set_executor_options,

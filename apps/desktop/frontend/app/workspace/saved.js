@@ -105,7 +105,7 @@
           "plain rename",
           "Renomear",
         );
-        button(row, "Executar", "play", execute, "plain");
+        button(row, "Executar", "play", () => execute(t.text), "plain");
         const more = button(
           row,
           "Mais ações",

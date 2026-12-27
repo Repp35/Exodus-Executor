@@ -18,8 +18,10 @@
           .map((c) => c.id),
       );
     };
-    w.ShowClients = () =>
-      w.Dialog({
+    w.SelectedClientIds = () => [...selection.Value];
+    w.ShowClients = async () => {
+      await w.RefreshClients?.();
+      return w.Dialog({
         Title: "Clientes",
         Text: clients.length ? "Selecione os clientes" : "Nenhum Roblox ativo",
         Cancel: null,
@@ -40,5 +42,6 @@
           }
         },
       });
+    };
   };
 })(ExodusCore);
