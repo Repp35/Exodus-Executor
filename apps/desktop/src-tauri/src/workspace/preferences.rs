@@ -21,17 +21,27 @@ fn normalize(values: &Value) -> Value {
                 collect(&item["components"], values, result);
                 continue;
             }
-            if item["persist"].as_bool() == Some(false) { continue; }
+            if item["persist"].as_bool() == Some(false) {
+                continue;
+            }
             let id = item["id"].as_str().unwrap();
             let value = &values[id];
             let valid = match item["type"].as_str() {
                 Some("toggle") => value.is_boolean(),
-                Some("slider") => value.as_i64().is_some_and(|v|
-                    v >= item["min"].as_i64().unwrap() && v <= item["max"].as_i64().unwrap()),
+                Some("slider") => value.as_i64().is_some_and(|v| {
+                    v >= item["min"].as_i64().unwrap() && v <= item["max"].as_i64().unwrap()
+                }),
                 Some("keybind") => value.as_str().is_some_and(valid_key),
-                _ => false
+                _ => false,
             };
-            result.insert(id.to_string(), if valid { value.clone() } else { item["default"].clone() });
+            result.insert(
+                id.to_string(),
+                if valid {
+                    value.clone()
+                } else {
+                    item["default"].clone()
+                },
+            );
         }
     }
     for section in manifest()["sections"].as_array().unwrap() {
@@ -45,7 +55,10 @@ fn normalize(values: &Value) -> Value {
 }
 
 pub(crate) fn valid_key(key: &str) -> bool {
-    matches!(key, "F1" | "F3" | "F4" | "F5" | "F6" | "F7" | "F8" | "F9" | "F10" | "F11" | "F12")
+    matches!(
+        key,
+        "F1" | "F3" | "F4" | "F5" | "F6" | "F7" | "F8" | "F9" | "F10" | "F11" | "F12"
+    )
 }
 
 #[tauri::command]
@@ -55,7 +68,7 @@ pub fn get_executor_options(app: AppHandle) -> Result<Value, String> {
     let value = match std::fs::read_to_string(path) {
         Ok(text) => serde_json::from_str(&text).map_err(|err| err.to_string())?,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Value::Null,
-        Err(e) => return Err(e.to_string())
+        Err(e) => return Err(e.to_string()),
     };
     Ok(normalize(&value))
 }
@@ -74,10 +87,19 @@ mod tests {
     #[test]
     fn defaults_and_invalid_values() {
         let d = normalize(&Value::Null);
-        for id in ["autoAttach", "autoExecute", "multiInstance", "autoReconnect", "restoreTabs", "wordWrap"] {
-            assert_eq!(d[id], true);
+        for id in [
+            "autoAttach",
+            "autoExecute",
+            "multiInstance",
+            "autoReconnect",
+        ] {
+            assert_eq!(d[id], false);
         }
-        let d = normalize(&serde_json::json!({"keyMin":"F2","keyExec":"abc","editorFontSize":100,"autoExecute":false}));
+        assert_eq!(d["restoreTabs"], true);
+        assert_eq!(d["wordWrap"], true);
+        let d = normalize(
+            &serde_json::json!({"keyMin":"F2","keyExec":"abc","editorFontSize":100,"autoExecute":false}),
+        );
         assert_eq!(d["keyMin"], "F9");
         assert_eq!(d["keyExec"], "F5");
         assert_eq!(d["editorFontSize"], 13);

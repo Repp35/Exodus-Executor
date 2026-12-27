@@ -8,9 +8,13 @@
       () => {},
     );
     w.SetClients = (rows) => {
-      clients = Array.isArray(rows)
-        ? rows.filter((c) => c && c.id != null && c.name)
-        : [];
+      const seen = new Set();
+      clients = (Array.isArray(rows) ? rows : []).filter((c) => {
+        if (!c || typeof c.id !== "string" || !c.id.trim() ||
+            typeof c.name !== "string" || !c.name.trim() || seen.has(c.id)) return false;
+        seen.add(c.id);
+        return true;
+      });
       selection.SetValue(
         clients
           .filter((c) => selection.Value.includes(c.id))
@@ -21,6 +25,7 @@
     w.ShowClients = async () => {
       await w.EngineReady;
       await w.RefreshEngineStatus?.();
+      if (w.signal.aborted || w.closing) return;
       return w.Dialog({
         Title: "Clientes",
         Text: w.EngineStatus?.state !== "ready"

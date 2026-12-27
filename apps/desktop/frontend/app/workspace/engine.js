@@ -1,68 +1,89 @@
 (() => {
-  // The UI only speaks to this boundary. Native engines can change without
-  // changing the editor, saved scripts, catalog, or keyboard shortcuts.
+  // The only native boundary used by editor, catalog and saved scripts.
   ExodusExecutor.engine = (w, files, invoke = window.__TAURI__?.core?.invoke) => {
-    let state = "unavailable";
-    let busy = false;
-    let refreshing = false;
-    let timer;
+    const maxSourceBytes = 1024 * 1024;
+    let state = "unavailable", busy = false, timer, statusRequest, clientsRequest;
+    const alive = () => !w.signal.aborted && !w.closing;
+    const unavailable = (error) => ({ state: "unavailable", error });
+    w.EngineStatus = unavailable("Abra o aplicativo desktop para consultar o motor.");
 
-    async function refreshClients() {
-      if (!invoke || refreshing) return;
-      refreshing = true;
-      try {
-        w.SetClients(await invoke("engine_clients"));
-      } catch (error) {
-        w.SetClients([]);
-        w.Output?.append(`Clientes: ${String(error)}`, "error");
-      } finally {
-        refreshing = false;
-      }
+    function refreshClients() {
+      if (!invoke || !alive()) return Promise.resolve();
+      if (clientsRequest) return clientsRequest;
+      clientsRequest = (async () => {
+        try {
+          const rows = await invoke("engine_clients");
+          if (!Array.isArray(rows)) throw new Error("Lista de clientes inválida");
+          if (alive()) w.SetClients(rows);
+        } catch (error) {
+          if (alive()) {
+            w.SetClients([]);
+            w.Output?.append(`Clientes: ${String(error)}`, "error");
+          }
+        }
+      })().finally(() => { clientsRequest = undefined; });
+      return clientsRequest;
     }
 
-    async function initialize() {
-      if (!invoke) return;
+    function initialize() {
+      if (!invoke || !alive()) return Promise.resolve();
+      if (statusRequest) return statusRequest;
       clearInterval(timer);
       timer = undefined;
-      try {
-        const status = await invoke("engine_status");
-        state = status?.state === "ready" ? "ready" : "unavailable";
-        w.EngineStatus = status;
-        if (!w.signal.aborted) await refreshClients();
-        if (state === "ready" && !w.signal.aborted) {
-          timer = setInterval(refreshClients, 3000);
+      statusRequest = (async () => {
+        try {
+          const status = await invoke("engine_status");
+          if (!alive()) return;
+          if (!status || !["ready", "unavailable"].includes(status.state))
+            throw new Error("Resposta de estado inválida");
+          state = status.state;
+          w.EngineStatus = status;
+          await refreshClients();
+          if (state === "ready" && alive()) timer = setInterval(refreshClients, 3000);
+        } catch (error) {
+          if (alive()) {
+            state = "unavailable";
+            w.EngineStatus = unavailable(String(error));
+            w.SetClients([]);
+          }
         }
-      } catch (error) {
-        state = "unavailable";
-        w.EngineStatus = { state, error: String(error) };
-      }
+      })().finally(() => { statusRequest = undefined; });
+      return statusRequest;
     }
 
     w.signal.addEventListener("abort", () => clearInterval(timer), { once: true });
     w.RefreshClients = refreshClients;
     w.RefreshEngineStatus = initialize;
-    const started = initialize();
-    w.EngineReady = started;
+    const started = (w.EngineReady = initialize());
 
     async function execute(source = files.active()?.text) {
-      if (busy || w.signal.aborted || w.closing) return;
-      await started;
-      if (state !== "ready") await initialize();
-      if (state !== "ready")
-        return w.Notify("Execução indisponível", w.EngineStatus?.error || "O motor desta versão não iniciou.", "warn");
-      if (typeof source !== "string" || !source.trim())
-        return w.Notify("Script vazio", "Abra ou escreva um script primeiro.", "warn");
-      const clientIds = w.SelectedClientIds();
-      if (!clientIds.length)
-        return w.Notify("Nenhum cliente selecionado", "Abra Clientes e selecione um processo.", "warn");
+      if (busy || !alive()) return;
+      // Acquire before the first await so simultaneous clicks cannot both send.
       busy = true;
       try {
-        await invoke("engine_execute", { source, clientIds });
-        w.Output?.append(`Solicitação enviada para ${clientIds.length} cliente(s).`, "info");
-        w.Notify("Solicitação enviada", `${clientIds.length} cliente(s).`, "success");
+        if (typeof source !== "string" || !source.trim())
+          return w.Notify("Script vazio", "Abra ou escreva um script primeiro.", "warn");
+        if (new TextEncoder().encode(source).byteLength > maxSourceBytes)
+          return w.Notify("Script muito grande", "O limite de envio é 1 MiB em UTF-8.", "warn");
+        await started;
+        if (!alive()) return;
+        if (state !== "ready") await initialize();
+        if (!alive()) return;
+        if (state !== "ready")
+          return w.Notify("Execução indisponível", w.EngineStatus?.error || "O motor desta versão não iniciou.", "warn");
+        const clientIds = [...new Set(w.SelectedClientIds())].filter(id => typeof id === "string" && id.trim());
+        if (!clientIds.length)
+          return w.Notify("Nenhum cliente selecionado", "Abra Clientes e selecione um processo.", "warn");
+        const result = await invoke("engine_execute", { source, clientIds });
+        if (!alive()) return;
+        if (result?.accepted !== true) throw new Error("O motor não confirmou o recebimento do script.");
+        w.Output?.append(`Solicitação aceita para ${clientIds.length} cliente(s).`, "info");
+        w.Notify("Solicitação aceita", `${clientIds.length} cliente(s).`, "success");
       } catch (error) {
-        w.Output?.append(`Falha no envio: ${String(error)}`, "error");
-        w.Notify("Falha no envio", String(error), "error");
+        if (alive()) {
+          w.Output?.append(`Falha no envio: ${String(error)}`, "error");
+          w.Notify("Falha no envio", String(error), "error");
+        }
       } finally {
         busy = false;
       }

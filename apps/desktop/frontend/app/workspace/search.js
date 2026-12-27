@@ -8,6 +8,8 @@
       );
     const count = el("span", "resultCount", searchTop);
     const onlineState = el("span", "onlineState", searchTop);
+    onlineState.setAttribute("role", "status");
+    onlineState.setAttribute("aria-live", "polite");
     const grid = el("div", "catalogGrid", search.Element);
     let extra = [], online = [], limit = 60, filterTimer, onlineTimer, request;
     let sequence = 0;
@@ -98,6 +100,7 @@
       if (!items.length) el("div", "empty", grid, "Nenhum resultado");
     }
     async function searchOnline(value, current) {
+      if (current !== sequence || w.signal.aborted) return;
       request = new AbortController();
       onlineState.textContent = "Buscando no ScriptBlox…";
       try {
@@ -114,6 +117,7 @@
       drawGrid(true);
     }
     query.oninput = () => {
+      if (w.signal.aborted) return;
       clearTimeout(filterTimer);
       clearTimeout(onlineTimer);
       request?.abort();
@@ -129,7 +133,7 @@
       clearTimeout(filterTimer);
       clearTimeout(onlineTimer);
       request?.abort();
-    });
+    }, { once: true });
     search.OnShow = () => { drawGrid(); query.focus({ preventScroll: true }); };
     return drawGrid;
   };

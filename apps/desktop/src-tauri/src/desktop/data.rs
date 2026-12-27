@@ -10,8 +10,8 @@
 //! pasta base (na pasta de config do SO), para sobreviver à troca.
 
 use serde_json::Value;
-use std::path::{Path, PathBuf};
 use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::Manager;
 
@@ -20,10 +20,20 @@ pub fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let parent = path.parent().ok_or("Pasta inválida")?;
     std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    let name = path.file_name().ok_or("Arquivo inválido")?.to_string_lossy();
-    let temp = parent.join(format!(".{name}.{}.{}.tmp", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+    let name = path
+        .file_name()
+        .ok_or("Arquivo inválido")?
+        .to_string_lossy();
+    let temp = parent.join(format!(
+        ".{name}.{}.{}.tmp",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
     let result = (|| -> std::io::Result<()> {
-        let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&temp)?;
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp)?;
         file.write_all(data)?;
         file.sync_all()?;
         drop(file);
@@ -118,4 +128,3 @@ pub async fn pick_base_dir(window: tauri::WebviewWindow) -> Result<Option<String
         .await;
     Ok(picked.map(|folder| folder.path().to_string_lossy().into_owned()))
 }
-

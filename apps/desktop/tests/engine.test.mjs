@@ -16,7 +16,7 @@ function setup(invoke) {
     Output: { append: (...args) => output.push(args) },
   };
   const context = vm.createContext({
-    ExodusExecutor: {}, window: {}, setInterval: () => 1, clearInterval() {},
+    ExodusExecutor: {}, window: {}, TextEncoder, setInterval: () => 1, clearInterval() {},
   });
   vm.runInContext(source, context);
   const engine = context.ExodusExecutor.engine(w, { active: () => ({ text: "print('aba')" }) },
@@ -35,7 +35,7 @@ test("refuses execution when the version profile is unavailable", async () => {
 
 test("a ready driver receives the chosen script and selected client", async () => {
   const s = setup(async command => command === "engine_status" ? { state: "ready" } :
-    command === "engine_clients" ? [{ id: "client-1", name: "Roblox" }] : undefined);
+    command === "engine_clients" ? [{ id: "client-1", name: "Roblox" }] : { accepted: true });
   await s.engine.started;
   await s.engine.execute("print('script salvo')");
   const [command, args] = s.requests.at(-1);
@@ -55,5 +55,87 @@ test("driver failure is reported without claiming execution", async () => {
   await s.engine.execute();
   assert.equal(s.notices.at(-1)[0], "Falha no envio");
   assert.equal(s.output.at(-1)[1], "error");
+  s.controller.abort();
+});
+
+function deferred() {
+  let resolve;
+  const promise = new Promise(done => { resolve = done; });
+  return { promise, resolve };
+}
+
+test("coalesces refreshes and ignores double execution during initialization", async () => {
+  const status = deferred();
+  const s = setup(command => command === "engine_status" ? status.promise :
+    command === "engine_clients" ? [] : { accepted: true });
+  const first = s.engine.execute("first");
+  const second = s.engine.execute("second");
+  const refresh = s.w.RefreshEngineStatus();
+  status.resolve({ state: "ready" });
+  await Promise.all([first, second, refresh]);
+  assert.equal(s.requests.filter(([cmd]) => cmd === "engine_status").length, 1);
+  assert.equal(s.requests.filter(([cmd]) => cmd === "engine_execute").length, 1);
+  assert.equal(s.requests.at(-1)[1].source, "first");
+  s.controller.abort();
+});
+
+test("does not send or mutate the window after disposal during initialization", async () => {
+  const status = deferred();
+  const s = setup(() => status.promise);
+  const execution = s.engine.execute("print(1)");
+  s.controller.abort();
+  status.resolve({ state: "ready" });
+  await execution;
+  assert.deepEqual(s.requests.map(([cmd]) => cmd), ["engine_status"]);
+  assert.equal(s.rows.length + s.notices.length + s.output.length, 0);
+});
+
+test("disposal during client discovery suppresses late updates and execution", async () => {
+  const clients = deferred();
+  const s = setup(command => command === "engine_status" ? { state: "ready" } : clients.promise);
+  await Promise.resolve();
+  const execution = s.engine.execute();
+  s.controller.abort();
+  clients.resolve([{ id: "123", name: "Roblox" }]);
+  await execution;
+  assert.equal(s.rows.length + s.notices.length + s.output.length, 0);
+  assert(!s.requests.some(([cmd]) => cmd === "engine_execute"));
+});
+
+test("refusal or missing acknowledgement never produces a success notification", async () => {
+  for (const receipt of [undefined, null, {}, { accepted: false }]) {
+    const s = setup(command => command === "engine_status" ? { state: "ready" } :
+      command === "engine_clients" ? [] : receipt);
+    await s.engine.execute();
+    assert.equal(s.notices.at(-1)[0], "Falha no envio");
+    s.controller.abort();
+  }
+});
+
+test("validates empty scripts, UTF-8 byte limits and missing clients before sending", async () => {
+  const s = setup(command => command === "engine_status" ? { state: "ready" } : []);
+  await s.engine.execute("  ");
+  assert.equal(s.notices.at(-1)[0], "Script vazio");
+  await s.engine.execute("é".repeat(524289));
+  assert.equal(s.notices.at(-1)[0], "Script muito grande");
+  s.w.SelectedClientIds = () => [];
+  await s.engine.execute("print(1)");
+  assert.equal(s.notices.at(-1)[0], "Nenhum cliente selecionado");
+  assert(!s.requests.some(([cmd]) => cmd === "engine_execute"));
+  s.controller.abort();
+});
+
+test("a failed send releases the guard for a deliberate retry", async () => {
+  let calls = 0;
+  const s = setup(command => {
+    if (command === "engine_status") return { state: "ready" };
+    if (command === "engine_clients") return [];
+    if (++calls === 1) throw new Error("offline");
+    return { accepted: true };
+  });
+  await s.engine.execute();
+  await s.engine.execute();
+  assert.equal(calls, 2);
+  assert.equal(s.notices.at(-1)[0], "Solicitação aceita");
   s.controller.abort();
 });

@@ -931,11 +931,13 @@ name = "exodus-desktop"
 version = "0.1.0"
 dependencies = [
  "rfd",
+ "serde",
  "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-global-shortcut",
  "tauri-plugin-window-state",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

@@ -10,3 +10,19 @@ salvos são da Exodus Executor. O motor nativo próprio ainda está em
 desenvolvimento; referências de outros executores ficam apenas na pesquisa.
 
 [Desenvolvimento](docs/desenvolvimento.md)
+
+Para começar: Node.js 22+, Rust e os pré-requisitos do Tauri.
+
+```sh
+cd apps/desktop
+npm ci
+npm run dev
+```
+
+- [Arquitetura, contrato e testes](docs/desenvolvimento.md)
+- [Revisão local da PR #9](docs/revisao-pr9.md)
+- [Avaliação do Velocity e das referências](docs/avaliacao-velocity.md)
+
+O motor continua indisponível: descobrir clientes não significa conectar ou
+executar scripts. Editor, arquivos salvos e catálogo podem ser usados e testados
+independentemente do motor.
