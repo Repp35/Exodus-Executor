@@ -5,6 +5,8 @@
   <img src="screen/ghost.png" width="840" alt="Exodus Executor no tema Ghost">
 </div>
 
-Interface desktop em desenvolvimento. A execução de scripts está prevista para uma etapa futura.
+Aplicativo desktop em desenvolvimento. A interface, o catálogo e os scripts
+salvos são da Exodus Executor. O motor nativo próprio ainda está em
+desenvolvimento; referências de outros executores ficam apenas na pesquisa.
 
 [Desenvolvimento](docs/desenvolvimento.md)

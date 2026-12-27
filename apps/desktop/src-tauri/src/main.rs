@@ -13,6 +13,9 @@ fn main() {
             .skip_initial_state("main").build())
         .invoke_handler(tauri::generate_handler![
             workspace::scripts::save_script,
+            workspace::engine::engine_status,
+            workspace::engine::engine_clients,
+            workspace::engine::engine_execute,
             workspace::preferences::get_executor_manifest,
             workspace::preferences::get_executor_options,
             workspace::preferences::set_executor_options,

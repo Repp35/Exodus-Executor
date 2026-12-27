@@ -1,5 +1,5 @@
 (() => {
-  const GITHUB_URL = "https://github.com/Repp35/Exodus-executor";
+  const GITHUB_URL = "https://github.com/Repp35/Exodus-Executor";
   const openExternal = (url) => {
     const opener = window.__TAURI__?.opener?.openUrl;
     if (opener) opener(url).catch(() => window.open(url, "_blank", "noopener"));

@@ -8,20 +8,25 @@
       () => {},
     );
     w.SetClients = (rows) => {
-      const existing = new Set(clients.map((c) => c.id));
       clients = Array.isArray(rows)
         ? rows.filter((c) => c && c.id != null && c.name)
         : [];
       selection.SetValue(
         clients
-          .filter((c) => !existing.has(c.id) || selection.Value.includes(c.id))
+          .filter((c) => selection.Value.includes(c.id))
           .map((c) => c.id),
       );
     };
-    w.ShowClients = () =>
-      w.Dialog({
+    w.SelectedClientIds = () => [...selection.Value];
+    w.ShowClients = async () => {
+      await w.EngineReady;
+      await w.RefreshEngineStatus?.();
+      return w.Dialog({
         Title: "Clientes",
-        Text: clients.length ? "Selecione os clientes" : "Nenhum Roblox ativo",
+        Text: w.EngineStatus?.state !== "ready"
+          ? (w.EngineStatus?.error || "Motor indisponível nesta versão") +
+            (clients.length ? " · Clientes detectados, ainda sem attach" : "")
+          : clients.length ? "Selecione os clientes" : "Nenhum Roblox ativo",
         Cancel: null,
         Ok: "Fechar",
         Build: (d) => {
@@ -36,9 +41,12 @@
                   ? [...selection.Value, client.id]
                   : selection.Value.filter((id) => id !== client.id),
               );
-            el("span", "", row, client.name);
+            el("span", "", row, client.name +
+              (client.version ? " · " + client.version : "") +
+              (client.state === "detected" ? " · detectado" : ""));
           }
         },
       });
+    };
   };
 })(ExodusCore);

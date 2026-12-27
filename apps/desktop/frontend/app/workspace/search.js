@@ -7,8 +7,10 @@
         "catalog-search",
       );
     const count = el("span", "resultCount", searchTop);
+    const onlineState = el("span", "onlineState", searchTop);
     const grid = el("div", "catalogGrid", search.Element);
-    let extra = [], limit = 60, filterTimer;
+    let extra = [], online = [], limit = 60, filterTimer, onlineTimer, request;
+    let sequence = 0;
     w.SetCatalog = (items) => {
       extra = Array.isArray(items)
         ? items
@@ -33,9 +35,10 @@
     };
     function drawGrid(animate = false) {
       grid.replaceChildren();
-      const items = [...f.db.saved, ...f.templates, ...extra].filter((t) =>
-        match(t, query.value),
-      );
+      const items = [
+        ...[...f.db.saved, ...f.templates, ...extra].filter((t) => match(t, query.value)),
+        ...online,
+      ];
       count.textContent =
         items.length + " " + (items.length === 1 ? "resultado" : "resultados");
       for (const t of items.slice(0, limit)) {
@@ -87,18 +90,46 @@
           "plain",
         );
         button(tools, "Abrir no editor", "code-xml", () => f.open(t), "plain");
-        button(tools, "Executar", "play", execute, "plain playCover");
+        button(tools, "Executar", "play", () => execute(t.text), "plain playCover");
       }
       if (items.length > limit)
         button(grid, "Mostrar mais resultados", null, () => { limit += 60; drawGrid(); }, "btn loadMore", "Mostrar mais (" + (items.length - limit) + ")");
       if (animate) w.Motion.enterItems(grid.querySelectorAll(".catalogCard"));
       if (!items.length) el("div", "empty", grid, "Nenhum resultado");
     }
+    async function searchOnline(value, current) {
+      request = new AbortController();
+      onlineState.textContent = "Buscando no ScriptBlox…";
+      try {
+        const results = await ExodusExecutor.searchScriptBlox(value, { signal: request.signal });
+        if (current !== sequence || w.signal.aborted) return;
+        online = results;
+        onlineState.textContent = results.length ? "ScriptBlox" : "Sem resultados no ScriptBlox";
+      } catch (error) {
+        if (current !== sequence || w.signal.aborted) return;
+        online = [];
+        onlineState.textContent = "Busca online indisponível";
+        console.warn("[Exodus] ScriptBlox:", error);
+      }
+      drawGrid(true);
+    }
     query.oninput = () => {
       clearTimeout(filterTimer);
+      clearTimeout(onlineTimer);
+      request?.abort();
+      const current = ++sequence;
+      online = [];
+      const value = query.value.trim();
+      onlineState.textContent = value.length >= 2 ? "Aguardando busca online…" : "";
       filterTimer = setTimeout(() => { limit = 60; drawGrid(true); }, 100);
+      if (value.length >= 2)
+        onlineTimer = setTimeout(() => searchOnline(value, current), 350);
     };
-    w.signal.addEventListener("abort", () => clearTimeout(filterTimer));
+    w.signal.addEventListener("abort", () => {
+      clearTimeout(filterTimer);
+      clearTimeout(onlineTimer);
+      request?.abort();
+    });
     search.OnShow = () => { drawGrid(); query.focus({ preventScroll: true }); };
     return drawGrid;
   };
