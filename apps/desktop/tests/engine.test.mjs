@@ -120,8 +120,11 @@ test("validates empty scripts, UTF-8 byte limits and missing clients before send
   await s.engine.execute("é".repeat(524289));
   assert.equal(s.notices.at(-1)[0], "Script muito grande");
   s.w.SelectedClientIds = () => [];
+  let opened = 0;
+  s.w.ShowClients = () => { opened++; };
   await s.engine.execute("print(1)");
   assert.equal(s.notices.at(-1)[0], "Nenhum cliente selecionado");
+  assert.equal(opened, 1);
   assert(!s.requests.some(([cmd]) => cmd === "engine_execute"));
   s.controller.abort();
 });

@@ -75,7 +75,7 @@ pub fn discover() -> Result<Vec<EngineClient>, String> {
                 name: format!("Roblox ({})", entry.th32ProcessID),
                 pid: entry.th32ProcessID,
                 version,
-                state: if super::velocity::pipe_available(entry.th32ProcessID) {
+                state: if super::attached(entry.th32ProcessID) {
                     "attached"
                 } else {
                     "detected"

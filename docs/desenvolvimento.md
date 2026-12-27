@@ -61,6 +61,15 @@ O injetor externo precisa verificar a versão do Roblox e fornecer um payload
 compatível. Sem ele, não há execução no Roblox. Não baixe binários
 automaticamente nem interprete a saída do processo como prova de attach.
 
+Para o payload Alpen do ZIP fornecido, a
+[integração experimental](../integrations/alpen/README.md) usa
+`EXODUS_ENGINE=alpen`. Nesse modo, clientes só ficam `attached` quando
+`EXODUS_ALPEN_MODULE_PATH` aponta para a DLL carregada naquele PID. O
+Exodus escreve `Hello_<PID>.txt` para cada cliente selecionado; é necessário
+compilar o payload com o patch incluído. O arquivo original `Hello.txt`
+seria lido por todos os clientes e não permite seleção segura. O recibo
+de envio continua sendo apenas a confirmação de gravação local.
+
 A entrada aceita no máximo 1 MiB de código UTF-8, de 1 a 64 PIDs positivos,
 canônicos e sem duplicação. A validação nativa independe da interface. Uma
 implementação futura também precisará verificar se cada cliente ainda existe e

@@ -24,6 +24,7 @@ npm run dev
 - [Avaliação do Velocity e das referências](docs/avaliacao-velocity.md)
 
 O backend Windows oferece attach por um injetor local configurado pelo usuário e
-envio pelo named pipe documentado do Velocity. O projeto ainda não inclui
-injetor nem payload próprio: detectar clientes não significa executar scripts.
+envio pelo named pipe documentado do Velocity ou pelo arquivo por PID do
+[payload Alpen fornecido](integrations/alpen/README.md). O projeto ainda não
+inclui injetor próprio: detectar clientes não significa executar scripts.
 Veja o contrato e as limitações em [Desenvolvimento](docs/desenvolvimento.md).

@@ -1,6 +1,10 @@
 //! Native application contract. Discovery does not imply attachment or execution.
 #[cfg(windows)]
+mod alpen;
+#[cfg(windows)]
 mod clients;
+#[cfg(windows)]
+mod injector;
 mod installations;
 mod types;
 mod validation;
@@ -9,12 +13,24 @@ mod velocity;
 
 use types::{AttachReceipt, EngineClient, EngineStatus, ExecutionReceipt};
 
+#[cfg(windows)]
+fn alpen_mode() -> bool {
+    std::env::var("EXODUS_ENGINE").is_ok_and(|value| value.eq_ignore_ascii_case("alpen"))
+}
+
+#[cfg(windows)]
+fn attached(pid: u32) -> bool {
+    if alpen_mode() {
+        alpen::loaded(pid)
+    } else {
+        velocity::pipe_available(pid)
+    }
+}
+
 #[tauri::command]
 pub fn engine_status() -> EngineStatus {
     #[cfg(windows)]
-    let configured = std::env::var_os("EXODUS_INJECTOR_PATH")
-        .map(|p| std::path::Path::new(&p).is_file())
-        .unwrap_or(false);
+    let configured = injector::configured() && (!alpen_mode() || alpen::configured_module().is_some());
     #[cfg(windows)]
     let attached = clients::discover()
         .map(|rows| rows.iter().any(|c| c.state == "attached"))
@@ -30,7 +46,7 @@ pub fn engine_status() -> EngineStatus {
         error: if ready {
             ""
         } else {
-            "Configure EXODUS_INJECTOR_PATH ou conecte um payload compatível"
+            "Configure o injetor e o payload compatível ou conecte um cliente"
         },
         installed_candidates: installations::discover(),
         max_source_bytes: validation::MAX_SOURCE_BYTES,
@@ -54,7 +70,11 @@ pub fn engine_attach(client_id: String) -> Result<AttachReceipt, String> {
         if !clients::discover()?.iter().any(|c| c.pid == pid) {
             return Err("Cliente Roblox não encontrado".into());
         }
-        velocity::attach(pid)?;
+        if alpen_mode() {
+            alpen::attach(pid)?;
+        } else {
+            velocity::attach(pid)?;
+        }
         return Ok(AttachReceipt { attached: true });
     }
     #[cfg(not(windows))]
@@ -76,7 +96,11 @@ pub fn engine_execute(source: String, client_ids: Vec<String>) -> Result<Executi
             selected.push(pid);
         }
         for pid in selected {
-            velocity::send(pid, &source)?;
+            if alpen_mode() {
+                alpen::send(pid, &source)?;
+            } else {
+                velocity::send(pid, &source)?;
+            }
         }
         return Ok(ExecutionReceipt { accepted: true });
     }

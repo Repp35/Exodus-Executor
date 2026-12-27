@@ -101,8 +101,10 @@
         if (state !== "ready")
           return w.Notify("Execução indisponível", w.EngineStatus?.error || "O motor desta versão não iniciou.", "warn");
         const clientIds = [...new Set(w.SelectedClientIds())].filter(id => typeof id === "string" && id.trim());
-        if (!clientIds.length)
-          return w.Notify("Nenhum cliente selecionado", "Abra Clientes e selecione um processo.", "warn");
+        if (!clientIds.length) {
+          void w.ShowClients?.();
+          return w.Notify("Nenhum cliente selecionado", "Escolha um ou mais clientes na janela Clientes.", "warn");
+        }
         const result = await invoke("engine_execute", { source, clientIds });
         if (!alive()) return;
         if (result?.accepted !== true) throw new Error("O motor não confirmou o recebimento do script.");

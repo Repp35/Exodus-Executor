@@ -3,15 +3,10 @@
 use std::{
     fs::OpenOptions,
     io::Write,
-    path::PathBuf,
-    process::{Command, Stdio},
-    thread,
-    time::{Duration, Instant},
 };
 use windows_sys::Win32::System::Pipes::WaitNamedPipeW;
 
 const PIPE_PREFIX: &str = r"\\.\pipe\uoQcySKXSUxxJNpVQyatpHQwYoGfhcbh_";
-const ATTACH_TIMEOUT: Duration = Duration::from_secs(15);
 
 fn pipe_path(pid: u32) -> String {
     format!("{PIPE_PREFIX}{pid}")
@@ -27,51 +22,8 @@ pub fn pipe_available(pid: u32) -> bool {
     matches!(std::io::Error::last_os_error().raw_os_error(), Some(121 | 231))
 }
 
-/// An injector is explicitly supplied by the operator. It must accept a
-/// decimal PID, check the target build, load a compatible payload and start
-/// the named-pipe server. Exit code alone does not establish attachment.
 pub fn attach(pid: u32) -> Result<(), String> {
-    if pipe_available(pid) {
-        return Ok(());
-    }
-    let path = std::env::var_os("EXODUS_INJECTOR_PATH")
-        .filter(|p| !p.is_empty())
-        .map(PathBuf::from)
-        .ok_or("Configure EXODUS_INJECTOR_PATH para um injetor compatível")?;
-    if !path.is_file() {
-        return Err("O injetor configurado não é um arquivo".into());
-    }
-    let mut child = Command::new(&path)
-        .arg(pid.to_string())
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| format!("Falha ao iniciar injetor: {e}"))?;
-    let started = Instant::now();
-    loop {
-        if pipe_available(pid) {
-            return Ok(());
-        }
-        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
-            // The payload can start its pipe just after the injector exits.
-            for _ in 0..10 {
-                if pipe_available(pid) {
-                    return Ok(());
-                }
-                thread::sleep(Duration::from_millis(100));
-            }
-            return Err(format!(
-                "Injetor terminou ({status}), mas o canal do cliente não apareceu"
-            ));
-        }
-        if started.elapsed() >= ATTACH_TIMEOUT {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err("Tempo esgotado aguardando o attach".into());
-        }
-        thread::sleep(Duration::from_millis(100));
-    }
+    super::injector::attach(pid, pipe_available, "o canal do cliente")
 }
 
 fn encode_base64(data: &[u8]) -> String {
