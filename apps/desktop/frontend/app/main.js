@@ -1,4 +1,14 @@
 window.mountExodus = async () => {
+  const invokeUpdate = window.__TAURI__?.core?.invoke;
+  if (invokeUpdate) {
+    const message = document.createElement("div");
+    message.textContent = "Verificando atualizações do Exodus…";
+    message.style.cssText = "position:fixed;inset:0;display:grid;place-items:center;color:#eee;font:14px sans-serif;background:#161226";
+    document.body.append(message);
+    try { await invokeUpdate("apply_available_update"); }
+    catch (error) { console.warn("[Exodus] Atualização indisponível:", error); }
+    finally { message.remove(); }
+  }
   try {
     const invoke = window.__TAURI__?.core?.invoke;
     if (invoke) {
@@ -16,9 +26,10 @@ window.mountExodus = async () => {
   const w = (window.Exodus = ExodusUI.CreateWindow({
     Native: !!window.__TAURI__?.window?.getCurrentWindow,
     Title: "Exodus Executor",
-    Version: "v0.1.0",
+    Version: "v" + (window.__TAURI__?.app?.getVersion ? await window.__TAURI__.app.getVersion() : "0.1.0"),
     Author: "by deltapolinha_2915",
   }));
+  ExodusExecutor.liveAssets(w);
   await ExodusExecutor.loadExecutorPreferences(w);
   const exec = w.AddTab("executor", { Title: "Executor", Icon: "home" }),
     scripts = w.AddTab("scripts", { Title: "Scripts", Icon: "commands" }),

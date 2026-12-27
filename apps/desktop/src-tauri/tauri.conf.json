@@ -11,18 +11,26 @@
     "withGlobalTauri": true,
     "windows": [],
     "security": {
+      "assetProtocol": { "enable": true, "scope": [] },
       "csp": {
         "default-src": "'self'",
         "script-src": "'self'",
         "style-src": "'self' 'unsafe-inline'",
         "font-src": "'self' data:",
-        "img-src": "'self' data: blob: https:",
+        "img-src": "'self' data: blob: https: asset: http://asset.localhost",
         "connect-src": "'self' ipc: http://ipc.localhost https://ipc.localhost https://scriptblox.com",
         "object-src": "'none'",
         "base-uri": "'none'",
         "frame-src": "'none'",
         "form-action": "'none'"
       }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": ["https://github.com/Repp35/Exodus-Executor/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
     }
   },
   "bundle": {

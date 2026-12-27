@@ -92,6 +92,10 @@ jobs:
       - name: Formatar código nativo
         run: cargo fmt --manifest-path src-tauri/Cargo.toml
       - run: npm run check:native
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cargo-lock
+          path: apps/desktop/src-tauri/Cargo.lock
       - run: npm run package:windows
       - name: Publicar executáveis de teste
         uses: actions/upload-artifact@v4

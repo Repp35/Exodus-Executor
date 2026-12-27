@@ -1,6 +1,7 @@
-// Transactional index + individual records. IndexedDB avoids the small synchronous
-// localStorage quota; the original v1 data is migrated only after a successful write.
-ExodusExecutor.workspaceStorage = async (key) => {
+// No aplicativo nativo, o workspace pertence à pasta editável do usuário.
+// Um registro antigo no IndexedDB é migrado somente após gravação bem-sucedida.
+const browserWorkspaceStorage = async (key) => {
+
   const legacy = ExodusCore.storage;
   let db;
   try {
@@ -103,5 +104,30 @@ ExodusExecutor.workspaceStorage = async (key) => {
       });
     },
     close() { db.close(); },
+  };
+};
+
+ExodusExecutor.workspaceStorage = async (key) => {
+  const invoke = window.__TAURI__?.core?.invoke;
+  if (!invoke) return browserWorkspaceStorage(key);
+  // Falhas de leitura devem impedir gravações, para não substituir dados existentes.
+  let native;
+  try { native = await invoke("read_workspace"); }
+  catch (error) {
+    console.warn("[Exodus] Workspace nativo indisponível:", error);
+    return { mode: "unavailable", value: null, write: async () => false, close() {} };
+  }
+  let legacy;
+  if (native == null) legacy = await browserWorkspaceStorage(key);
+  return {
+    mode: "file",
+    value: native ?? legacy.value,
+    async write(value) {
+      await invoke("write_workspace", { state: value });
+      legacy?.close();
+      legacy = null;
+      return true;
+    },
+    close() { legacy?.close(); },
   };
 };
