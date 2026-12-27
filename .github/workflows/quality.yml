@@ -82,6 +82,8 @@ jobs:
         run: |
           git apply "$env:GITHUB_WORKSPACE/integrations/alpen/per-client-file.patch"
           if ($LASTEXITCODE -ne 0) { throw 'Falha ao aplicar o patch por PID' }
+          git apply "$env:GITHUB_WORKSPACE/integrations/alpen/msvc-build.patch"
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao aplicar o patch MSVC' }
           $output = Join-Path $env:GITHUB_WORKSPACE 'apps/desktop/src-tauri/resources'
           msbuild Alpen.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 "/p:OutDir=$output/"
           if ($LASTEXITCODE -ne 0) { throw 'Falha ao compilar module.dll' }

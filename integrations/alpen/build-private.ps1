@@ -19,6 +19,8 @@ Push-Location $source
 try {
     & git apply (Join-Path $PSScriptRoot 'per-client-file.patch')
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao aplicar o patch por PID.' }
+    & git apply (Join-Path $PSScriptRoot 'msvc-build.patch')
+    if ($LASTEXITCODE -ne 0) { throw 'Falha ao aplicar o patch MSVC.' }
     $out = Join-Path $stage 'build'
     New-Item -ItemType Directory -Path $out | Out-Null
     & $msbuild 'Alpen.vcxproj' '/m' '/p:Configuration=Release' '/p:Platform=x64' '/p:PlatformToolset=v143' "/p:OutDir=$out\"
