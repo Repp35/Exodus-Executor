@@ -5,6 +5,6 @@
   <img src="screen/ghost.png" width="840" alt="Exodus Executor no tema Ghost">
 </div>
 
-Interface desktop em desenvolvimento. A execução de scripts está prevista para uma etapa futura.
+Interface desktop com integração opcional à DLL do Xeno no Windows. É necessário compilar e fornecer `Xeno.dll`; veja [as instruções](docs/desenvolvimento.md).
 
 [Desenvolvimento](docs/desenvolvimento.md)

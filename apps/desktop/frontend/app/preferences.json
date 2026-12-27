@@ -55,8 +55,8 @@
             {
               "id": "engineStatus",
               "type": "alert",
-              "title": "Motor indisponível",
-              "description": "As preferências serão usadas quando o motor estiver conectado.",
+              "title": "Motor Xeno (Windows)",
+              "description": "Coloque uma Xeno.dll compilada ao lado do executável. A lista de clientes será atualizada automaticamente.",
               "persist": false,
               "config": false
             }

@@ -7,12 +7,15 @@ mod ui;
 fn main() {
     tauri::Builder::default()
         .manage(desktop::window::PanelShortcut::default())
+        .manage(workspace::engine::EngineState::default())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_window_state::Builder::new()
             .with_state_flags(tauri_plugin_window_state::StateFlags::POSITION | tauri_plugin_window_state::StateFlags::SIZE | tauri_plugin_window_state::StateFlags::MAXIMIZED)
             .skip_initial_state("main").build())
         .invoke_handler(tauri::generate_handler![
             workspace::scripts::save_script,
+            workspace::engine::engine_clients,
+            workspace::engine::execute_script,
             workspace::preferences::get_executor_manifest,
             workspace::preferences::get_executor_options,
             workspace::preferences::set_executor_options,
