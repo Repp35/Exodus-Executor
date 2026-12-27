@@ -67,13 +67,6 @@
           "title": "Automação",
           "components": [
             {
-              "id": "autoAttach",
-              "title": "Auto Attach",
-              "type": "toggle",
-              "default": false,
-              "description": "Tentar conectar clientes Roblox detectados automaticamente"
-            },
-            {
               "id": "autoExecute",
               "title": "Auto Execute",
               "type": "toggle",

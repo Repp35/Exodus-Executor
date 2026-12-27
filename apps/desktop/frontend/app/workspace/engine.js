@@ -3,10 +3,14 @@
   ExodusExecutor.engine = (w, files, invoke = window.__TAURI__?.core?.invoke) => {
     const maxSourceBytes = 1024 * 1024;
     let state = "unavailable", busy = false, timer, statusRequest, clientsRequest;
-    const attaching = new Set(), retryAfter = new Map();
+    const attaching = new Map(), retryAfter = new Map();
     const alive = () => !w.signal.aborted && !w.closing;
     const unavailable = (error) => ({ state: "unavailable", error });
     w.EngineStatus = unavailable("Abra o aplicativo desktop para consultar o motor.");
+    const publishClients = (rows) => {
+      w.SetClients(rows);
+      w.SetStatus?.(rows.some(row => row.state === "attached"));
+    };
 
     function refreshClients() {
       if (!invoke || !alive()) return Promise.resolve();
@@ -16,10 +20,10 @@
           const rows = await invoke("engine_clients");
           if (!Array.isArray(rows)) throw new Error("Lista de clientes inválida");
           if (alive()) {
-            w.SetClients(rows);
+            publishClients(rows);
             const present = new Set(rows.map(row => row.pid));
             for (const pid of retryAfter.keys()) if (!present.has(pid)) retryAfter.delete(pid);
-            if (w.ExecutorPreferences?.autoAttach && state === "ready")
+            if (state === "ready")
               for (const row of rows)
                 if (row.state === "detected" && !attaching.has(row.id) &&
                     Date.now() >= (retryAfter.get(row.pid) || 0))
@@ -27,7 +31,7 @@
           }
         } catch (error) {
           if (alive()) {
-            w.SetClients([]);
+            publishClients([]);
             w.Output?.append(`Clientes: ${String(error)}`, "error");
           }
         }
@@ -54,7 +58,7 @@
           if (alive()) {
             state = "unavailable";
             w.EngineStatus = unavailable(String(error));
-            w.SetClients([]);
+            publishClients([]);
           }
         }
       })().finally(() => { statusRequest = undefined; });
@@ -64,23 +68,30 @@
     w.signal.addEventListener("abort", () => clearInterval(timer), { once: true });
     w.RefreshClients = refreshClients;
     w.RefreshEngineStatus = initialize;
-    async function attach(clientId) {
-      if (!invoke || !alive() || attaching.has(clientId)) return false;
-      attaching.add(clientId);
-      try {
-        const receipt = await invoke("engine_attach", { clientId });
-        if (!alive()) return false;
-        if (receipt?.attached !== true) throw new Error("Attach não confirmado pelo motor.");
-        w.Output?.append(`Cliente ${clientId} conectado.`, "info");
-        await refreshClients();
-        return true;
-      } catch (error) {
-        retryAfter.set(Number(clientId), Date.now() + 30000);
-        if (alive()) w.Output?.append(`Attach ${clientId}: ${String(error)}`, "error");
-        return false;
-      } finally {
-        attaching.delete(clientId);
-      }
+    function attach(clientId) {
+      if (!invoke || !alive()) return Promise.resolve(false);
+      if (attaching.has(clientId)) return attaching.get(clientId);
+      const request = (async () => {
+        try {
+          const receipt = await invoke("engine_attach", { clientId });
+          if (!alive()) return false;
+          if (receipt?.attached !== true) throw new Error("Attach não confirmado pelo motor.");
+          retryAfter.delete(Number(clientId));
+          w.Output?.append(`Cliente ${clientId} conectado.`, "info");
+          // When auto attach started in a discovery request, wait for that
+          // request to finish before querying the new attached state.
+          if (clientsRequest) await clientsRequest;
+          if (alive()) await refreshClients();
+          return true;
+        } catch (error) {
+          retryAfter.set(Number(clientId), Date.now() + 30000);
+          if (alive()) w.Output?.append(`Attach ${clientId}: ${String(error)}`, "error");
+          return false;
+        }
+      })();
+      const tracked = request.finally(() => attaching.delete(clientId));
+      attaching.set(clientId, tracked);
+      return tracked;
     }
     w.AttachClient = attach;
     const started = (w.EngineReady = initialize());

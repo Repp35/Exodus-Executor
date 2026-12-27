@@ -6,12 +6,12 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../frontend/app/workspace/engine.js", import.meta.url), "utf8");
 
 function setup(invoke) {
-  const requests = [], notices = [], output = [], rows = [];
+  const requests = [], notices = [], output = [], rows = [], statuses = [];
   const controller = new AbortController();
   const w = {
     signal: controller.signal,
-    ExecutorPreferences: { autoAttach: false },
     SetClients: value => rows.push(value),
+    SetStatus: value => statuses.push(value),
     SelectedClientIds: () => ["client-1"],
     Notify: (...args) => notices.push(args),
     Output: { append: (...args) => output.push(args) },
@@ -22,7 +22,7 @@ function setup(invoke) {
   vm.runInContext(source, context);
   const engine = context.ExodusExecutor.engine(w, { active: () => ({ text: "print('aba')" }) },
     async (command, args) => { requests.push([command, args]); return invoke(command, args); });
-  return { engine, w, controller, requests, notices, output, rows };
+  return { engine, w, controller, requests, notices, output, rows, statuses };
 }
 
 test("refuses execution when the version profile is unavailable", async () => {
@@ -144,21 +144,27 @@ test("a failed send releases the guard for a deliberate retry", async () => {
   s.controller.abort();
 });
 
-test("auto attach tries a detected PID once and refreshes after confirmation", async () => {
-  let attached = false;
+test("auto attach is unconditional and status follows confirmed clients", async () => {
+  let attached = false, present = false;
   const s = setup(async command => {
     if (command === "engine_status") return { state: "ready" };
     if (command === "engine_clients")
-      return [{ id: "123", pid: 123, name: "Roblox", state: attached ? "attached" : "detected" }];
+      return present ? [{ id: "123", pid: 123, name: "Roblox", state: attached ? "attached" : "detected" }] : [];
     if (command === "engine_attach") {
       attached = true;
       return { attached: true };
     }
   });
-  s.w.ExecutorPreferences.autoAttach = true;
   await s.engine.started;
+  assert.equal(s.statuses.at(-1), false);
+  present = true;
+  await s.w.RefreshClients();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(s.requests.filter(([cmd]) => cmd === "engine_attach").length, 1);
   assert.equal(s.rows.at(-1)[0].state, "attached");
+  assert.equal(s.statuses.at(-1), true);
+  present = false;
+  await s.w.RefreshClients();
+  assert.equal(s.statuses.at(-1), false);
   s.controller.abort();
 });

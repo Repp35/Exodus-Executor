@@ -37,7 +37,6 @@
         empty.SetVisible(!data);
         for (const id of Object.keys(fields))
           w.Options["rb." + id].SetValue(data?.[id] ?? "—");
-        w.SetStatus(!!data?.connected);
       },
     };
     w.signal.addEventListener("abort", () => delete window.ExodusRoblox);

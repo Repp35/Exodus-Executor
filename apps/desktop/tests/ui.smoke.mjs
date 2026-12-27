@@ -44,6 +44,19 @@ try {
   await page.waitForFunction(() => window.Exodus?.Options?.theme && !Exodus.Root.hidden);
   await page.evaluate(() => Exodus.EngineReady);
   assert.equal(await page.evaluate(() => Exodus.EngineStatus.state), "unavailable");
+  assert.equal(await page.locator("#status-dot").getAttribute("aria-label"), "Roblox não conectado");
+  assert.deepEqual(await page.evaluate(() => {
+    Exodus.SetClients([{ id: "123", name: "Roblox", state: "attached" }]);
+    return Exodus.SelectedClientIds();
+  }), ["123"]);
+  assert.deepEqual(await page.evaluate(() => {
+    Exodus.SetClients([
+      { id: "123", name: "Roblox 1", state: "attached" },
+      { id: "456", name: "Roblox 2", state: "attached" },
+    ]);
+    return Exodus.SelectedClientIds();
+  }), []);
+  await page.evaluate(() => Exodus.SetClients([]));
   assert.equal(await page.evaluate(() => Exodus.Options.autoExecute.Element.inert), true);
 
   await page.locator('[data-page="search"]').click();

@@ -233,7 +233,7 @@
     dot.id = "status-dot";
     dot.role = "status";
     w.SetStatus = (v) => {
-      label(dot, v ? "Sincronizado" : "Não conectado");
+      label(dot, v ? "Roblox conectado" : "Roblox não conectado");
       dot.classList.toggle("attached", !!v);
     };
     w.SetStatus(false);

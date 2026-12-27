@@ -1,6 +1,7 @@
 (({ el }) => {
   ExodusExecutor.clients = (w, head) => {
     let clients = [];
+    let automaticSelection = null;
     const selection = w.Bind(
       "selectedClients",
       { Default: [], Persist: false },
@@ -15,11 +16,20 @@
         seen.add(c.id);
         return true;
       });
-      selection.SetValue(
-        clients
-          .filter((c) => selection.Value.includes(c.id))
-          .map((c) => c.id),
-      );
+      let selected = clients
+        .filter((c) => selection.Value.includes(c.id))
+        .map((c) => c.id);
+      const attached = clients.filter((c) => c.state === "attached");
+      if (automaticSelection && attached.length > 1 &&
+          selected.length === 1 && selected[0] === automaticSelection) {
+        selected = [];
+        automaticSelection = null;
+      }
+      if (!selected.length && attached.length === 1) {
+        selected = [attached[0].id];
+        automaticSelection = attached[0].id;
+      }
+      selection.SetValue(selected);
     };
     w.SelectedClientIds = () => [...selection.Value];
     w.ShowClients = async () => {
@@ -40,12 +50,14 @@
             const input = el("input", "", row);
             input.type = "checkbox";
             input.checked = selection.Value.includes(client.id);
-            input.onchange = () =>
+            input.onchange = () => {
+              automaticSelection = null;
               selection.SetValue(
                 input.checked
                   ? [...selection.Value, client.id]
                   : selection.Value.filter((id) => id !== client.id),
               );
+            };
             const status = el("span", "", row, client.name +
               (client.version ? " · " + client.version : "") +
               (client.state === "attached" ? " · conectado" : " · detectado"));

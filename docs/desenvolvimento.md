@@ -49,9 +49,10 @@ aguarda até 15 segundos pelo pipe
 `\\.\pipe\uoQcySKXSUxxJNpVQyatpHQwYoGfhcbh_<pid>`.
 O caminho também funciona com um payload já conectado por outro host. Clientes
 com pipe disponível aparecem como `attached`; a UI oferece Conectar para os
-demais. A preferência Auto Attach, desligada por padrão, tenta conectar cada
-cliente detectado e recua 30 segundos após falhas, inspirada no monitor de
-processos do Xeno.
+demais. O Exodus tenta conectar cada cliente detectado automaticamente e
+recua 30 segundos após falhas; o botão Conectar continua disponível para
+uma tentativa manual. A bolinha da barra fica verde somente quando um
+cliente confirma o attach e volta a cinza quando não há cliente conectado.
 
 O transporte envia o script codificado em Base64 ao pipe, conforme a API
 decompilada do Velocity. `{ accepted: true }` indica que os bytes foram escritos,

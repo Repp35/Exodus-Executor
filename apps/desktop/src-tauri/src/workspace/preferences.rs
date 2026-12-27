@@ -88,7 +88,6 @@ mod tests {
     fn defaults_and_invalid_values() {
         let d = normalize(&Value::Null);
         for id in [
-            "autoAttach",
             "autoExecute",
             "multiInstance",
             "autoReconnect",
