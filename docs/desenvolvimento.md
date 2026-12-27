@@ -40,10 +40,10 @@ Os comandos são definidos em `src-tauri/src/workspace/engine/mod.rs`.
 | --- | --- | --- |
 | `engine_status` | nenhuma | `{ protocolVersion: 1, state, engine, error, installedCandidates, maxSourceBytes }` |
 | `engine_clients` | nenhuma | `[{ id: string, name: string, pid: number, version: string ou null, state: "detected" ou "attached" }]` |
-| `engine_attach` | `{ clientId: string }` | `{ attached: true }` após detectar o pipe do cliente |
+| `engine_attach` | `{ clientId: string }` | `{ attached: true }` após detectar o canal ou módulo do cliente |
 | `engine_execute` | `{ source: string, clientIds: string[] }` | `{ accepted: true }` somente após aceitação; erro em caso de falha |
 
-No Windows, configure `EXODUS_INJECTOR_PATH` para um executável local compatível
+No modo Velocity, configure `EXODUS_INJECTOR_PATH` para um executável local compatível
 que aceite um PID decimal como argumento. O attach inicia esse executável e
 aguarda até 15 segundos pelo pipe
 `\\.\pipe\uoQcySKXSUxxJNpVQyatpHQwYoGfhcbh_<pid>`.
@@ -63,10 +63,12 @@ automaticamente nem interprete a saída do processo como prova de attach.
 
 Para o payload Alpen do ZIP fornecido, a
 [integração experimental](../integrations/alpen/README.md) usa
-`EXODUS_ENGINE=alpen`. Nesse modo, clientes só ficam `attached` quando
-`EXODUS_ALPEN_MODULE_PATH` aponta para a DLL carregada naquele PID. O
-Exodus escreve `Hello_<PID>.txt` para cada cliente selecionado; é necessário
-compilar o payload com o patch incluído. O arquivo original `Hello.txt`
+`EXODUS_ENGINE=alpen`. Nesse modo, o injetor incluído no instalador recebe
+o PID selecionado e a DLL, e os clientes só ficam `attached` quando
+o módulo aparece no processo. O script de build privado compila o payload e
+o inclui no instalador; um instalador sem esse payload ainda pode usar
+`EXODUS_ALPEN_MODULE_PATH` para apontar para uma DLL compilada. O
+Exodus escreve `Hello_<PID>.txt` para cada cliente selecionado. O arquivo original `Hello.txt`
 seria lido por todos os clientes e não permite seleção segura. O recibo
 de envio continua sendo apenas a confirmação de gravação local.
 

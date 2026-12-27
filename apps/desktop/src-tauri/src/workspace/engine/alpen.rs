@@ -25,6 +25,7 @@ pub fn configured_module() -> Option<PathBuf> {
     std::env::var_os("EXODUS_ALPEN_MODULE_PATH")
         .map(PathBuf::from)
         .filter(|path| path.is_file())
+        .and_then(|path| path.canonicalize().ok())
 }
 
 pub fn loaded(pid: u32) -> bool {
