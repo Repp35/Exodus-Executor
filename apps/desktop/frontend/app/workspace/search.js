@@ -87,7 +87,7 @@
           "plain",
         );
         button(tools, "Abrir no editor", "code-xml", () => f.open(t), "plain");
-        button(tools, "Executar", "play", execute, "plain playCover");
+        button(tools, "Executar", "play", () => execute(t), "plain playCover");
       }
       if (items.length > limit)
         button(grid, "Mostrar mais resultados", null, () => { limit += 60; drawGrid(); }, "btn loadMore", "Mostrar mais (" + (items.length - limit) + ")");
