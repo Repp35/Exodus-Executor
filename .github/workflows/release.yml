@@ -3,12 +3,17 @@ name: Release Windows
 on:
   push:
     tags: ['v*']
+  workflow_run:
+    workflows: ['Qualidade']
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
 
 jobs:
   windows:
+    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-latest
     timeout-minutes: 60
     defaults:
@@ -19,6 +24,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/checkout@v4
         with:
           repository: xyzbullet/Sol
@@ -44,7 +50,7 @@ jobs:
           git merge-base --is-ancestor $env:GITHUB_SHA origin/main
           if ($LASTEXITCODE -ne 0) { throw 'A tag precisa apontar para o main' }
           $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          if ($env:GITHUB_REF_NAME -ne "v$version") { throw 'A tag não corresponde à versão do aplicativo' }
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'A tag não corresponde à versão do aplicativo' }
           if (!$env:TAURI_SIGNING_PRIVATE_KEY -or !$env:EXODUS_UPDATER_PUBLIC_KEY) {
             throw 'Configure a chave privada em Secrets e a chave pública em Variables antes da release'
           }
@@ -68,8 +74,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: apps/desktop
-          tagName: ${{ github.ref_name }}
-          releaseName: Exodus ${{ github.ref_name }}
+          tagName: v__VERSION__
+          releaseName: Exodus v__VERSION__
           releaseBody: Instalador Windows e atualização assinada do Exodus Executor.
           releaseDraft: true
           prerelease: false
@@ -83,4 +89,9 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload $env:GITHUB_REF_NAME ../../apps/bootstrapper/dist/Exodus.exe --clobber
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          gh release upload "v$version" ../../apps/bootstrapper/dist/Exodus.exe --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao adicionar Exodus.exe' }
+          gh release edit "v$version" --draft=false
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao publicar release' }

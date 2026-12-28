@@ -90,6 +90,16 @@ jobs:
       - name: Criar executável único
         shell: pwsh
         run: ../../apps/bootstrapper/build.ps1
+      - name: Testar primeira abertura sem setup manual
+        shell: pwsh
+        run: |
+          $bootstrapper = (Resolve-Path ../../apps/bootstrapper/dist/Exodus.exe).Path
+          $app = Join-Path $env:LOCALAPPDATA 'Exodus Executor'
+          $process = Start-Process $bootstrapper -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Bootstrapper falhou: $($process.ExitCode)" }
+          if (!(Test-Path (Join-Path $app 'sol_worker.exe'))) { throw 'Motor ausente após abertura' }
+          if (!(Test-Path (Join-Path $app 'exodus-desktop.exe')) -and !(Test-Path (Join-Path $app 'Exodus Executor.exe'))) { throw 'Aplicativo ausente após abertura' }
+          Get-Process exodus-desktop -ErrorAction SilentlyContinue | Stop-Process -Force
       - uses: actions/upload-artifact@v4
         with:
           name: exodus-windows-${{ github.run_number }}
