@@ -15,7 +15,7 @@ fn script_path(base: &Path, name: &str) -> Result<PathBuf, String> {
     let reserved = matches!(stem.as_str(), "con" | "prn" | "aux" | "nul") ||
         ((stem.starts_with("com") || stem.starts_with("lpt")) &&
             stem.as_bytes().get(3).is_some_and(|c| (b'1'..=b'9').contains(c)) && stem.len() == 4);
-    if reserved || name.is_empty() || name.len() > 180 || name.ends_with(['.', ' ']) ||
+    if reserved || name.is_empty() || name.len() > 180 || (name.ends_with('.') || name.ends_with(' ')) ||
         name.chars().any(|c| c.is_control() || "\\/:*?\"<>|".contains(c)) ||
         !matches!(std::path::Path::new(name).extension().and_then(|e| e.to_str())
             .map(|e| e.to_ascii_lowercase()).as_deref(), Some("lua" | "luau" | "txt")) {
