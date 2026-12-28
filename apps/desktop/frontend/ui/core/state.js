@@ -13,6 +13,7 @@
     // o próprio auto save/auto load muda, para o estado deles ficar salvo.
     let saveTimer, dirty = false, notified = false;
     function write() {
+      if (w.Resetting) return Promise.resolve();
       clearTimeout(saveTimer);
       saveTimer = undefined;
       if (!dirty) return saveQueue;

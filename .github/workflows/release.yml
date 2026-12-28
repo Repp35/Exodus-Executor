@@ -76,7 +76,7 @@ jobs:
           projectPath: apps/desktop
           tagName: v__VERSION__
           releaseName: Exodus v__VERSION__
-          releaseBody: Baixe Exodus.exe. Na primeira abertura, ele baixa e instala os componentes necessários automaticamente.
+          releaseBody: Exodus Executor para Windows. Use Exodus.exe; os demais arquivos atendem às atualizações do aplicativo.
           releaseDraft: true
           prerelease: false
           uploadUpdaterJson: true
@@ -85,14 +85,39 @@ jobs:
       - name: Criar Exodus.exe
         shell: pwsh
         run: ../../apps/bootstrapper/build.ps1
-      - name: Adicionar executável único à release
+      - name: Publicar executável e pacote de atualização
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $installer = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          if (!$installer) { throw 'Instalador NSIS ausente' }
+          $installerAsset = $installer.Name.Replace(' ', '.')
+          $package = Join-Path (Resolve-Path ../../apps/bootstrapper/dist).Path 'Exodus-package.bin'
+          Copy-Item $installer.FullName $package
+          gh release upload "v$version" $package --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao enviar pacote de atualização' }
+          $metadataDir = Join-Path $env:RUNNER_TEMP 'exodus-release'
+          New-Item -ItemType Directory -Force $metadataDir | Out-Null
+          gh release download "v$version" --pattern latest.json --dir $metadataDir --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao obter latest.json' }
+          $metadataPath = Join-Path $metadataDir 'latest.json'
+          $metadata = Get-Content $metadataPath -Raw | ConvertFrom-Json
+          if (!$metadata.platforms.PSObject.Properties.Count) { throw 'latest.json sem plataformas' }
+          foreach ($platform in $metadata.platforms.PSObject.Properties) {
+            if (!$platform.Value.signature -or !$platform.Value.url) { throw 'Metadados de atualização incompletos' }
+            $platform.Value.url = "https://github.com/Repp35/Exodus-Executor/releases/download/v$version/Exodus-package.bin"
+          }
+          [System.IO.File]::WriteAllText($metadataPath, ($metadata | ConvertTo-Json -Depth 20), (New-Object System.Text.UTF8Encoding($false)))
+          gh release upload "v$version" $metadataPath --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao atualizar latest.json' }
           gh release upload "v$version" ../../apps/bootstrapper/dist/Exodus.exe --clobber
           if ($LASTEXITCODE -ne 0) { throw 'Falha ao adicionar Exodus.exe' }
+          gh release delete-asset "v$version" $installerAsset --yes
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao remover instalador duplicado' }
+          gh release delete-asset "v$version" "$installerAsset.sig" --yes
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao remover assinatura avulsa' }
           gh release edit "v$version" --draft=false
           if ($LASTEXITCODE -ne 0) { throw 'Falha ao publicar release' }
           "Launcher: $((Get-Item ../../apps/bootstrapper/dist/Exodus.exe).Length) bytes; instalador: $((Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1).Length) bytes" >> $env:GITHUB_STEP_SUMMARY

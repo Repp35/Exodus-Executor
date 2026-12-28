@@ -89,6 +89,15 @@ function sandbox(legacy = null, indexedDB = memoryIndexedDB()) {
 }
 const record = (id, size = 1) => ({ id, name: id + ".luau", text: "a".repeat(size) });
 
+test("starts with a blank script without the old welcome template", async () => {
+  const s = sandbox();
+  const f = await s.ctx.ExodusExecutor.files(s.w, () => {});
+  assert.equal(f.active().name, "Script 1.luau");
+  assert.equal(f.active().text, "");
+  assert.equal(f.templates[0].id, "model1");
+  assert.equal(f.templates.some(t => t.name === "Boas-vindas.luau"), false);
+});
+
 test("migrates legacy data, writes only changed records and loads large libraries", async () => {
   const saved = Array.from({ length: 260 }, (_, i) => record("saved-" + i, 30_000));
   const tabs = Array.from({ length: 80 }, (_, i) => record("tab-" + i, 1000));
@@ -145,7 +154,8 @@ test("recovers valid data from malformed legacy items without discarding library
   const s = sandbox({ tabs: [null, record("ok")], saved: [record("keep"), {}, record("keep")], active: "missing" });
   const f = await s.ctx.ExodusExecutor.files(s.w, () => {});
   assert.equal(f.db.saved.length, 1);
-  assert.equal(f.active().id, "ok");
+  assert.equal(f.active().text, "");
+  assert.equal(f.db.tabs.length, 1);
 });
 
 test("search across names, code and descriptions; cache invalidates on edits", () => {
@@ -160,28 +170,33 @@ test("search across names, code and descriptions; cache invalidates on edits", (
   assert.equal(match(t, "olá"), false);
 });
 
-test("disabled restore still preserves unsaved drafts", async () => {
+test("restarting discards temporary tabs and unsaved edits but keeps saved scripts", async () => {
   const saved = record("saved");
   const s = sandbox({
     saved: [saved], active: "draft",
-    tabs: [{ ...record("clean"), saved: saved.id, name: saved.name }, { ...record("draft"), imported: true }],
+    tabs: [{ ...record("clean"), saved: saved.id, name: saved.name, text: "unsaved edit" }, { ...record("draft"), imported: true }],
   });
-  s.w.ExecutorPreferences.restoreTabs = false;
   const f = await s.ctx.ExodusExecutor.files(s.w, () => {});
-  assert.deepEqual(Array.from(f.db.tabs, t => t.id), ["draft"]);
-  assert.equal(f.active().id, "draft");
+  assert.equal(f.db.tabs.length, 1);
+  assert.equal(f.active().name, "Script 1.luau");
+  assert.equal(f.active().text, "");
+  assert.equal(f.db.saved[0].text, saved.text);
 });
 
 test("closing modified tabs requires a choice and deleting active tab does not clear a neighbor", async () => {
-  const s = sandbox({ tabs: [record("a"), record("b")], saved: [], active: "a" });
+  const s = sandbox();
   const f = await s.ctx.ExodusExecutor.files(s.w, () => {});
   f.mount({}, () => {}, () => {});
+  f.active().text = "a";
+  f.newTab();
+  f.active().text = "b";
+  f.select(f.db.tabs[0]);
   f.close(f.active());
   assert.equal(f.db.tabs.length, 2);
   assert.equal(s.getDialog().Alternate.Text, "Salvar e fechar");
   s.getDialog().Callback();
-  assert.equal(f.active().id, "b");
-  assert.equal(f.active().text, "a");
+  assert.equal(f.active().text, "b");
+  assert.equal(f.db.tabs.length, 1);
   await f.flush();
   s.controller.abort();
 });

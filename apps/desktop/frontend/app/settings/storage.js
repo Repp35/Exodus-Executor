@@ -27,6 +27,56 @@
         showBaseDir();
       }
     }
+    function resetExodus() {
+      let confirmation;
+      w.Dialog({
+        Title: "Apagar todos os dados do Exodus?",
+        Text: "Scripts salvos, autoexec, workspace, imagens, configs e preferências serão apagados. Isso não pode ser desfeito. Digite APAGAR para confirmar.",
+        Ok: "Apagar tudo",
+        Danger: true,
+        Build(dialog) {
+          confirmation = document.createElement("input");
+          confirmation.className = "field";
+          confirmation.placeholder = "Digite APAGAR";
+          confirmation.setAttribute("aria-label", "Digite APAGAR para confirmar");
+          confirmation.required = true;
+          confirmation.autocomplete = "off";
+          confirmation.oninput = () => confirmation.setCustomValidity("");
+          dialog.append(confirmation);
+        },
+        Validate: () => {
+          confirmation.setCustomValidity(
+            confirmation.value.trim() === "APAGAR" ? "" : "Digite APAGAR para confirmar.",
+          );
+          return confirmation.reportValidity();
+        },
+        Callback: async () => {
+          w.Content.inert = true;
+          try {
+            await Promise.all([w.Files.flush(), w.FlushUIOptions(), w.SaveExecutorPreferences()]);
+            w.Resetting = true;
+            if (invoke) await invoke("reset_exodus");
+            w.Files.closeStorage();
+            await new Promise((resolve, reject) => {
+              const request = indexedDB.deleteDatabase("exodus.workspace");
+              request.onsuccess = resolve;
+              request.onerror = () => reject(request.error);
+              request.onblocked = () => reject(new Error("Feche as outras janelas do Exodus e tente novamente."));
+            });
+            const prefix = JSON.stringify([w.Name, "ExodusUi"]).slice(0, -1);
+            for (const key of Object.keys(localStorage))
+              if (key === w.Name || key === w.Name + ".glassRevision" ||
+                  key === "exodus.executor.preferences" || key === "exodus.workspace.v1" ||
+                  key.startsWith(prefix)) localStorage.removeItem(key);
+            location.reload();
+          } catch (error) {
+            w.Resetting = false;
+            w.Content.inert = false;
+            w.Notify("Falha ao restaurar o Exodus", String(error), "error");
+          }
+        },
+      });
+    }
     function mount() {
       const field = base().Element.querySelector("input");
       // Apply only on a deliberate commit (Enter or blur), not while the
@@ -40,6 +90,7 @@
     return {
       mount,
       actions: {
+        resetExodus,
         chooseBaseDir: async () => {
           if (!invoke)
             return w.Notify("Escolher pasta só funciona no app", "", "warn");

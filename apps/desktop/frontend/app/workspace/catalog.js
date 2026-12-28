@@ -1,25 +1,6 @@
 // Textos locais para edição. Nenhum conteúdo é interpretado pelo aplicativo.
 ExodusExecutor.catalog = [
   [
-    "Boas-vindas",
-    "Primeiros passos",
-    "book-open",
-    `-- Boas-vindas ao Exodus
-local projeto = {
-    nome = "Exodus",
-    versao = "0.1.0",
-    ativo = true,
-}
-
-local function mensagem(nome: string): string
-    return "Olá, " .. nome .. "!"
-end
-
-if projeto.ativo then
-    print(mensagem(projeto.nome))
-end`,
-  ],
-  [
     "Paleta",
     "Cores e temas",
     "palette",
@@ -50,11 +31,11 @@ end`,
     "-- Coordenadas\ntype Ponto = { x: number, y: number }\nlocal origem: Ponto = { x = 0, y = 0 }",
   ],
 ].map(([title, desc, icon, text], i) => ({
-  id: "model" + i,
+  id: "model" + (i + 1),
   name: title + ".luau",
   desc,
   icon,
   text,
   model: true,
-  image: "app/assets/photos/" + (i + 1) + ".jpg",
+  image: "app/assets/photos/" + (i + 2) + ".jpg",
 }));

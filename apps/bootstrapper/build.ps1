@@ -12,7 +12,7 @@ if ($version -notmatch '^(\d+)\.(\d+)\.(\d+)$') { throw 'Versão inválida' }
 $stage = Join-Path $PSScriptRoot '.build'
 $out = Join-Path $PSScriptRoot 'dist'
 New-Item -ItemType Directory -Force $stage, $out | Out-Null
-$asset = $installers[0].Name.Replace(' ', '.')
+$asset = 'Exodus-package.bin'
 $url = "https://github.com/Repp35/Exodus-Executor/releases/download/v$version/$asset"
 $header = "#define EXODUS_VERSION_MAJOR $($Matches[1])`n#define EXODUS_VERSION_MINOR $($Matches[2])`n#define EXODUS_VERSION_PATCH $($Matches[3])`n#define EXODUS_INSTALLER_SHA256 L`"$sha`"`n#define EXODUS_INSTALLER_URL L`"$url`"`n"
 [System.IO.File]::WriteAllText((Join-Path $stage 'version.h'), $header)

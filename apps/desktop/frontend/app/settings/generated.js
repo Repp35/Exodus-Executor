@@ -28,19 +28,6 @@ window.ExodusExecutorManifest = {
               "description": "Ajustar linhas à largura do editor"
             }
           ]
-        },
-        {
-          "type": "section",
-          "title": "Sessão",
-          "components": [
-            {
-              "id": "restoreTabs",
-              "title": "Restaurar abas anteriores",
-              "type": "toggle",
-              "default": true,
-              "description": "Reabrir os documentos da última sessão. Rascunhos não salvos são sempre preservados."
-            }
-          ]
         }
       ]
     },
@@ -257,6 +244,22 @@ window.ExodusExecutorManifest = {
               "id": "chooseBaseDir",
               "text": "Escolher pasta",
               "title": "Trocar pasta",
+              "type": "button",
+              "persist": false,
+              "config": false
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "title": "Zona de perigo",
+          "components": [
+            {
+              "action": "resetExodus",
+              "id": "resetExodus",
+              "title": "Restaurar Exodus",
+              "text": "Apagar todos os dados",
+              "description": "Remove scripts, autoexec, workspace, imagens e todas as configurações",
               "type": "button",
               "persist": false,
               "config": false

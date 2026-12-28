@@ -194,3 +194,68 @@ pub async fn pick_base_dir(window: tauri::WebviewWindow) -> Result<Option<String
         .await;
     Ok(picked.map(|folder| folder.path().to_string_lossy().into_owned()))
 }
+
+fn remove_user_entries(base: &Path) -> Result<(), String> {
+    for name in ["configs", "scripts", "autoexec", "workspace", "assets"] {
+        let path = base.join(name);
+        match std::fs::symlink_metadata(&path) {
+            Ok(meta) if meta.file_type().is_symlink() => {
+                if path.is_dir() {
+                    std::fs::remove_dir(&path).map_err(|err| err.to_string())?;
+                } else {
+                    std::fs::remove_file(&path).map_err(|err| err.to_string())?;
+                }
+            }
+            Ok(meta) if meta.is_dir() =>
+                std::fs::remove_dir_all(&path).map_err(|err| err.to_string())?,
+            Ok(_) => std::fs::remove_file(&path).map_err(|err| err.to_string())?,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {},
+            Err(err) => return Err(err.to_string()),
+        }
+    }
+    for name in ["options.json", "executor-options.json"] {
+        let path = base.join(name);
+        if path.exists() {
+            std::fs::remove_file(&path).map_err(|err| err.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+/// Apaga apenas dados pertencentes ao Exodus, inclusive da pasta anterior.
+/// A pasta escolhida pelo usuário e quaisquer arquivos alheios permanecem.
+#[tauri::command]
+pub fn reset_exodus(app: tauri::AppHandle, window: tauri::WebviewWindow) -> Result<(), String> {
+    let current = resolve_base_dir(&app)?;
+    let local = app.path().app_local_data_dir().map_err(|err| err.to_string())?;
+    remove_user_entries(&current)?;
+    if current != local {
+        remove_user_entries(&local)?;
+    }
+    let override_path = base_override_path(&app)?;
+    if override_path.exists() {
+        std::fs::remove_file(&override_path).map_err(|err| err.to_string())?;
+    }
+    // Evita que uma instalação antiga ao lado do executável seja importada de novo.
+    std::fs::create_dir_all(&local).map_err(|err| err.to_string())?;
+    write_atomic(&local.join(".legacy-migrated"), b"1")?;
+    ensure_layout(&local)?;
+    // Um registro vazio impede que backups antigos do navegador sejam importados
+    // caso a limpeza do IndexedDB falhe após o reset nativo.
+    write_atomic(
+        &local.join("configs/session.json"),
+        br#"{"tabs":[],"saved":[],"active":null}"#,
+    )?;
+    app.asset_protocol_scope()
+        .allow_directory(local.join("assets"), true)
+        .map_err(|err| err.to_string())?;
+    std::env::set_var("EXODUS_DATA_DIR", &local);
+    window.unmaximize().map_err(|err| err.to_string())?;
+    window
+        .set_size(tauri::LogicalSize::new(840.0, 520.0))
+        .map_err(|err| err.to_string())?;
+    window.center().map_err(|err| err.to_string())?;
+    #[cfg(windows)]
+    crate::workspace::engine::restart_sol_worker();
+    Ok(())
+}

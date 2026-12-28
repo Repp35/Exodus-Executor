@@ -81,6 +81,7 @@ fn main() {
             desktop::data::get_base_dir,
             desktop::data::set_base_dir,
             desktop::data::pick_base_dir,
+            desktop::data::reset_exodus,
             ui::profiles::save_named_config,
             ui::profiles::load_named_config,
             ui::profiles::delete_named_config,

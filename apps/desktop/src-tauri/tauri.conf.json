@@ -1,6 +1,6 @@
 {
   "productName": "Exodus Executor",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "identifier": "com.ghostinc.exodus",
   "build": {
     "frontendDist": "../dist",

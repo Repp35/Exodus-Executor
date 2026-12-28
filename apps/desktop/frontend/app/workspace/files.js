@@ -31,24 +31,9 @@
         return true;
       });
     };
-    const db = { saved: unique(stored?.saved), tabs: unique(stored?.tabs), active: stored?.active };
-    const savedIds = new Set(db.saved.map(t => t.id));
-    for (const t of db.tabs) if (t.saved && !savedIds.has(t.saved)) {
-      delete t.saved;
-      t.imported = true;
-    }
-    if (!db.tabs.length) db.tabs.push(fromModel(templates[0]));
-    if (w.ExecutorPreferences?.restoreTabs === false) {
-      // A preference to start clean must not silently delete unsaved code.
-      const savedById = new Map(db.saved.map(item => [item.id, item]));
-      db.tabs = db.tabs.filter(t => {
-        const saved = savedById.get(t.saved);
-        return saved ? saved.text !== t.text || saved.name !== t.name
-          : t.imported || t.text !== (templates.find(x => x.id === t.source)?.text || "");
-      });
-      if (!db.tabs.length) db.tabs.push(fromModel(templates[0]));
-    }
-    db.active = db.tabs.find((t) => t.id === db.active)?.id || db.tabs[0]?.id;
+    // Only the library persists between launches. Temporary tabs start fresh.
+    const first = blank("Script 1.luau");
+    const db = { saved: unique(stored?.saved), tabs: [first], active: first.id };
     for (const item of [...db.tabs, ...db.saved]) {
       if (/^(?:executor\/)?assets\/photos\/[1-6]\.jpg$/.test(item.image || ""))
         item.image = "app/" + item.image.replace(/^executor\//, "");
@@ -59,6 +44,7 @@
     let revision = 1, written = 0;
     const active = () => db.tabs.find((t) => t.id === db.active);
     function flush() {
+      if (w.Resetting) return Promise.resolve(true);
       clearTimeout(timer);
       clearTimeout(maxTimer);
       timer = maxTimer = undefined;
@@ -351,6 +337,7 @@
       flush();
     }
     return {
+      closeStorage: () => store.close(),
       configureEditor: (values) => editor?.configure(values),
       searchEditor: (replace) => {
         w.SelectTab("executor");

@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/Repp35/random-/main/images/Ghost_logo.png" width="160" alt="Ghost Inc.">
   <h1>Exodus Executor</h1>
-  <p>Executor para Windows · Ghost Inc.</p>
+  <p>Executor de scripts para Roblox · Ghost Inc.</p>
   <img src="screen/ghost.png" width="840" alt="Interface do Exodus Executor">
 </div>
 
@@ -15,7 +15,7 @@
 
 ### Scripts
 
-- Editor Lua/Luau com abas, busca e substituição no código, rascunhos e restauração da sessão.
+- Editor Lua/Luau com abas, busca e substituição no código. Abas temporárias começam vazias a cada abertura.
 - Biblioteca com pesquisa, capas, ordenação, renomeação, cópias, importação e exportação.
 - Pesquisa local e no ScriptBlox. Os resultados podem ser abertos, copiados, salvos ou executados.
 - Workspace para arquivos criados pelos scripts, com pasta de dados configurável.
@@ -31,3 +31,5 @@
 - Windows 10 ou 11, 64 bits.
 - WebView2 Runtime.
 - Internet na primeira abertura, para pesquisa online e atualizações.
+
+**Versão mais recente:** [consulte a última release](https://github.com/Repp35/Exodus-Executor/releases/latest).
