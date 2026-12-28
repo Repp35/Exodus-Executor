@@ -68,9 +68,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Preparar Rust
-        run: rustup toolchain install stable --profile minimal --component rustfmt
-      - run: rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
       - run: npm ci
       - run: npm run stage
       - run: npm test
@@ -89,11 +89,12 @@ jobs:
         run: npx tauri build --bundles nsis --config src-tauri/tauri.windows.conf.json --config src-tauri/tauri.engine.conf.json
       - name: Criar executável único
         shell: pwsh
-        run: ../../apps/bootstrapper/build.ps1
+        run: ../../apps/bootstrapper/build.ps1 -TestMode
       - name: Testar primeira abertura sem setup manual
         shell: pwsh
         run: |
           $bootstrapper = (Resolve-Path ../../apps/bootstrapper/dist/Exodus.exe).Path
+          $env:EXODUS_TEST_INSTALLER = (Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1).FullName
           $app = Join-Path $env:LOCALAPPDATA 'Exodus Executor'
           $process = Start-Process $bootstrapper -PassThru
           if (!$process.WaitForExit(90000)) {
@@ -103,9 +104,6 @@ jobs:
           if ($process.ExitCode -ne 0) { throw "Bootstrapper falhou: $($process.ExitCode)" }
           if (!(Test-Path (Join-Path $app 'sol_worker.exe'))) { throw 'Motor ausente após abertura' }
           if (!(Test-Path (Join-Path $app 'exodus-desktop.exe')) -and !(Test-Path (Join-Path $app 'Exodus Executor.exe'))) { throw 'Aplicativo ausente após abertura' }
+          $installed = (Get-ChildItem $app -Recurse -File | Measure-Object -Property Length -Sum).Sum
+          "Launcher: $((Get-Item $bootstrapper).Length) bytes; instalador: $((Get-Item $env:EXODUS_TEST_INSTALLER).Length) bytes; instalado: $installed bytes" >> $env:GITHUB_STEP_SUMMARY
           Get-Process exodus-desktop -ErrorAction SilentlyContinue | Stop-Process -Force
-      - uses: actions/upload-artifact@v4
-        with:
-          name: exodus-windows-${{ github.run_number }}
-          path: apps/bootstrapper/dist/Exodus.exe
-          if-no-files-found: error

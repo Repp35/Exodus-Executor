@@ -1,10 +1,7 @@
-# Releases
+# Publicação
 
-`Exodus.exe` contém o instalador Windows e o motor MIT identificado em `integrations/sol/NOTICE.md`. O usuário abre apenas esse arquivo; a instalação silenciosa acontece uma vez e as atualizações seguintes usam o updater do aplicativo instalado. Antes de publicar, teste a versão contra o cliente Roblox atual em Windows.
+Atualize a versão em `apps/desktop/package.json`, `apps/desktop/package-lock.json`, `apps/desktop/src-tauri/Cargo.toml`, `apps/desktop/src-tauri/Cargo.lock` e `apps/desktop/src-tauri/tauri.conf.json`.
 
-1. Gere a chave de atualização: `cd apps/desktop && npx tauri signer generate -w ~/.tauri/exodus.key`. Guarde o arquivo privado fora do repositório.
-2. No GitHub, configure `TAURI_SIGNING_PRIVATE_KEY` (secret, conteúdo da chave), `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (secret, se houver senha) e `EXODUS_UPDATER_PUBLIC_KEY` (variable, conteúdo integral de `~/.tauri/exodus.key.pub`).
-3. Atualize a versão em `apps/desktop/src-tauri/tauri.conf.json`, `apps/desktop/src-tauri/Cargo.toml` e `apps/desktop/package.json`, e gere o lockfile com `npm install --package-lock-only`.
-4. Após o push no `main`, a execução bem-sucedida do workflow **Qualidade** dispara o workflow de release. Ele cria a tag `vX.Y.Z`, publica `Exodus.exe`, o instalador NSIS usado pelo updater, a assinatura e `latest.json`. Confirme no Windows o comportamento de `Exodus.exe` antes de anunciar a versão.
+No GitHub, mantenha `TAURI_SIGNING_PRIVATE_KEY` em Secrets e o conteúdo integral da chave pública em `EXODUS_UPDATER_PUBLIC_KEY` em Variables. A chave pública também deve coincidir com `apps/desktop/src-tauri/tauri.release.conf.json`.
 
-O Exodus consulta a última release ao abrir e aplica atualizações assinadas. A pasta de dados do usuário não faz parte do instalador.
+Após o push no `main`, **Qualidade** testa o aplicativo. Se passar, **Release Windows** publica `Exodus.exe`, o instalador assinado e `latest.json`. O launcher leva o SHA-256 e a URL do instalador da mesma versão; qualquer mudança nesse instalador exige recompilar o launcher. Teste a instalação e a atualização no Windows antes de divulgar a versão.

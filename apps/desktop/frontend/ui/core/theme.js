@@ -54,7 +54,7 @@
   document.body.append(defsSvg);
   // Decode both theme images before the animation can reveal them.
   for (const file of [
-    "ghost-logo.png",
+    "ghost-logo.webp",
     "themes/ghost-kawaii.webp",
     "themes/natsuki-kawaii.webp",
   ]) {
@@ -63,7 +63,7 @@
     img.decode?.().catch(() => {});
   }
   register("ghost", {
-    Source: new URL("ghost-logo.png", base),
+    Source: new URL("ghost-logo.webp", base),
     ThemeSources: {
       Kawaii: new URL("themes/ghost-kawaii.webp", base),
     },

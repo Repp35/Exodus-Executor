@@ -3,13 +3,14 @@
 #include <windows.h>
 #include <shellapi.h>
 #include <winver.h>
+#include <urlmon.h>
+#include <bcrypt.h>
 #include <string>
 #include <vector>
 
 #include "version.h"
 
 namespace {
-constexpr int kInstallerResource = 101;
 
 std::wstring join(const std::wstring& left, const wchar_t* right) {
     return left + L"\\" + right;
@@ -49,14 +50,33 @@ bool current_version(const std::wstring& path) {
     return installed >= bundled;
 }
 
-bool install() {
-    HRSRC resource = FindResourceW(nullptr, MAKEINTRESOURCEW(kInstallerResource), RT_RCDATA);
-    if (!resource) return false;
-    HGLOBAL loaded = LoadResource(nullptr, resource);
-    const void* data = loaded ? LockResource(loaded) : nullptr;
-    const DWORD size = SizeofResource(nullptr, resource);
-    if (!data || !size) return false;
+bool valid_installer(const std::wstring& path) {
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    BCRYPT_ALG_HANDLE algorithm = nullptr;
+    BCRYPT_HASH_HANDLE hash = nullptr;
+    BYTE result[32] = {};
+    bool ok = BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0) == 0 &&
+              BCryptCreateHash(algorithm, &hash, nullptr, 0, nullptr, 0, 0) == 0;
+    BYTE buffer[65536];
+    DWORD count = 0;
+    while (ok) {
+        if (!ReadFile(file, buffer, sizeof(buffer), &count, nullptr)) { ok = false; break; }
+        if (!count) break;
+        ok = BCryptHashData(hash, buffer, count, 0) == 0;
+    }
+    ok = ok && BCryptFinishHash(hash, result, sizeof(result), 0) == 0;
+    if (hash) BCryptDestroyHash(hash);
+    if (algorithm) BCryptCloseAlgorithmProvider(algorithm, 0);
+    CloseHandle(file);
+    static const wchar_t hex[] = L"0123456789abcdef";
+    std::wstring digest;
+    for (BYTE byte : result) { digest += hex[byte >> 4]; digest += hex[byte & 15]; }
+    return ok && digest == EXODUS_INSTALLER_SHA256;
+}
 
+bool install() {
     wchar_t temp[MAX_PATH + 1] = {};
     if (!GetTempPathW(MAX_PATH, temp)) return false;
     wchar_t filename[MAX_PATH + 1] = {};
@@ -65,12 +85,15 @@ bool install() {
     // NSIS needs an .exe suffix to run reliably through Windows policies.
     DeleteFileW(path.c_str());
     path += L".exe";
-    HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
-                              FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file == INVALID_HANDLE_VALUE) return false;
-    DWORD written = 0;
-    bool ok = WriteFile(file, data, size, &written, nullptr) && written == size;
-    CloseHandle(file);
+    bool ok = false;
+#ifdef EXODUS_TEST_BUILD
+    wchar_t source[MAX_PATH + 1] = {};
+    DWORD source_length = GetEnvironmentVariableW(L"EXODUS_TEST_INSTALLER", source, MAX_PATH);
+    ok = source_length && source_length < MAX_PATH && CopyFileW(source, path.c_str(), FALSE);
+#else
+    ok = SUCCEEDED(URLDownloadToFileW(nullptr, EXODUS_INSTALLER_URL, path.c_str(), 0, nullptr));
+#endif
+    ok = ok && valid_installer(path);
     if (ok) {
         std::wstring command = L"\"" + path + L"\" /S";
         std::vector<wchar_t> args(command.begin(), command.end());
@@ -96,9 +119,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     // NSIS and the app must never race with another bootstrapper invocation.
     HANDLE mutex = CreateMutexW(nullptr, TRUE, L"Local\\ExodusExecutorBootstrapper");
     if (!mutex) return 1;
-    if (GetLastError() == ERROR_ALREADY_EXISTS) {
-        WaitForSingleObject(mutex, INFINITE);
-    }
+    if (GetLastError() == ERROR_ALREADY_EXISTS) WaitForSingleObject(mutex, INFINITE);
     wchar_t local[MAX_PATH + 1] = {};
     DWORD length = GetEnvironmentVariableW(L"LOCALAPPDATA", local, MAX_PATH);
     std::wstring directory = length && length < MAX_PATH

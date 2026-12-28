@@ -15,17 +15,17 @@
 }
 @font-face {
   font-family: Montserrat;
-  src: url("../assets/fonts/Montserrat_400Regular.ttf");
+  src: url("../assets/fonts/Montserrat_400Regular.woff2");
   font-weight: 400;
 }
 @font-face {
   font-family: Montserrat;
-  src: url("../assets/fonts/Montserrat_700Bold.ttf");
+  src: url("../assets/fonts/Montserrat_700Bold.woff2");
   font-weight: 700;
 }
 @font-face {
   font-family: DMMono;
-  src: url("../assets/fonts/DMMono_400Regular.ttf");
+  src: url("../assets/fonts/DMMono_400Regular.woff2");
 }
 :root {
   color-scheme: dark;

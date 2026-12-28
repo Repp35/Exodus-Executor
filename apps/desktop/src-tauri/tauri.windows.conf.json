@@ -45,7 +45,7 @@
     }
   },
   "bundle": { "windows": {
-    "webviewInstallMode": { "type": "offlineInstaller" },
+    "webviewInstallMode": { "type": "downloadBootstrapper" },
     "nsis": { "installMode": "currentUser" }
   } }
 }

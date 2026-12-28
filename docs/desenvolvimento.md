@@ -1,49 +1,17 @@
 # Desenvolvimento
 
-Requisitos: Node.js 22+, Rust stable e os [pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/). O motor e a descoberta de clientes exigem Windows; a interface pode ser testada no navegador em Linux.
+Requisitos: Node.js 22+, Rust stable, Python 3.12 e ferramentas C++ para builds Windows.
 
 ```sh
 cd apps/desktop
 npm ci
-npm run stage
-npm run check
-npm test
 npm run dev
 ```
 
-## Estrutura
+A interface está em `apps/desktop/frontend/`; o aplicativo nativo e a persistência, em `apps/desktop/src-tauri/`. `integrations/sol/` prepara o motor incluído no pacote Windows. O launcher fica em `apps/bootstrapper/`.
 
-| Caminho | Função |
-| --- | --- |
-| `apps/desktop/frontend/ui/` | Componentes visuais |
-| `apps/desktop/frontend/app/` | Editor, biblioteca, busca, configurações e clientes |
-| `apps/desktop/src-tauri/src/workspace/` | Persistência, descoberta e execução |
-| `apps/desktop/src-tauri/src/desktop/` | Janela, dados do usuário, assets e atualizações |
-| `integrations/sol/` | Adaptador e empacotamento do motor MIT fixado em uma revisão |
-| `apps/desktop/tests/` | Testes de interface, armazenamento, busca e contrato do motor |
+Para validar alterações locais, rode `npm run stage`, `npm run check`, `npm test` e `npm run check:native` em `apps/desktop/`. O workflow **Qualidade** também testa a primeira instalação no Windows. A primeira abertura precisa de internet; o instalador baixa WebView2 apenas quando necessário. A versão distribuída é verificada por SHA-256 antes de executar.
 
-`frontend/app/preferences.json` e `frontend/ui/preferences.json` são as fontes dos manifests. `npm run stage` atualiza os arquivos gerados e monta `dist/`; Rust é formatado com `cargo fmt`.
+Os dados do usuário ficam na pasta exibida em **Configurações → Pasta de dados**. `scripts/` guarda a biblioteca, `autoexec/` os scripts automáticos, `workspace/` os arquivos do motor e `assets/` as personalizações. Atualizações não apagam esses dados.
 
-## Contrato nativo
-
-O frontend usa `frontend/app/workspace/engine.js`; o backend expõe `engine_status`, `engine_clients`, `engine_attach`, `engine_execute` e `engine_auto_execute`. O aplicativo encontra o motor empacotado como recurso, inicia um processo auxiliar com transporte JSON por stdin/stdout e usa a pasta de dados em `EXODUS_DATA_DIR`.
-
-O adaptador confirma conexão e aceitação pelo motor, mas a confirmação de envio não comprova a conclusão do script dentro do jogo. Cada requisição aceita até 1 MiB de texto UTF-8. O build público atende um cliente Roblox por vez. A integração opcional para testes privados está isolada em `integrations/alpen/` e não entra no instalador público.
-
-A biblioteca grava cada script salvo em `scripts/`, com abas e metadados em `configs/session.json`. Arquivos criados pelo jogo ficam em `workspace/`. `autoexec/` contém os arquivos enviados uma vez após a conexão; `assets/` contém estilo e papel de parede editáveis.
-
-## Build e verificação
-
-O workflow `Qualidade` executa testes de frontend no Linux e testa, empacota e compila o instalador no Windows. `integrations/sol/build.ps1` prepara a fonte MIT fixada, cria o processo auxiliar e adiciona licenças ao pacote. O teste `integrations/sol/smoke.py` verifica o processo e a ponte de arquivos sem depender de um cliente Roblox.
-
-```sh
-cd apps/desktop
-npm run stage
-npm run check
-npm test
-npx playwright install chromium
-npm run test:ui
-npm run check:native
-```
-
-O teste final no jogo está em [teste no Windows](teste-windows.md). A publicação de versões assinadas está em [releases](releases.md). Pesquisas e revisões antigas ficam em `docs/research/` e `docs/archive/`.
+O motor confirma o recebimento de um script; isso não comprova sua execução dentro do jogo. A compatibilidade com o cliente precisa ser testada em Windows a cada versão.

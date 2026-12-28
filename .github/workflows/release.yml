@@ -39,6 +39,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
       - name: Validar versão e assinatura
         shell: pwsh
         env:
@@ -55,9 +58,6 @@ jobs:
             throw 'Configure a chave privada em Secrets e a chave pública em Variables antes da release'
           }
       - run: npm ci
-      - run: npm run stage
-      - run: npm run check
-      - run: npm test
       - name: Empacotar motor
         shell: pwsh
         run: ../../integrations/sol/build.ps1
@@ -76,7 +76,7 @@ jobs:
           projectPath: apps/desktop
           tagName: v__VERSION__
           releaseName: Exodus v__VERSION__
-          releaseBody: Baixe somente Exodus.exe. O instalador interno e os arquivos de atualização assinada são usados automaticamente pelo aplicativo.
+          releaseBody: Baixe Exodus.exe. Na primeira abertura, ele baixa e instala os componentes necessários automaticamente.
           releaseDraft: true
           prerelease: false
           uploadUpdaterJson: true
@@ -95,3 +95,25 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Falha ao adicionar Exodus.exe' }
           gh release edit "v$version" --draft=false
           if ($LASTEXITCODE -ne 0) { throw 'Falha ao publicar release' }
+          "Launcher: $((Get-Item ../../apps/bootstrapper/dist/Exodus.exe).Length) bytes; instalador: $((Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1).Length) bytes" >> $env:GITHUB_STEP_SUMMARY
+      - name: Testar download oficial e primeira abertura
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $launcher = (Resolve-Path ../../apps/bootstrapper/dist/Exodus.exe).Path
+          try {
+            $process = Start-Process $launcher -PassThru
+            if (!$process.WaitForExit(180000) -or $process.ExitCode -ne 0) { throw 'Launcher não instalou a release oficial' }
+            $app = Join-Path $env:LOCALAPPDATA 'Exodus Executor'
+            if (!(Test-Path (Join-Path $app 'sol_worker.exe'))) { throw 'Motor ausente após instalação' }
+            if (!(Test-Path (Join-Path $app 'exodus-desktop.exe'))) { throw 'Aplicativo ausente após instalação' }
+            $installed = (Get-ChildItem $app -Recurse -File | Measure-Object -Property Length -Sum).Sum
+            "Instalado: $installed bytes" >> $env:GITHUB_STEP_SUMMARY
+          } catch {
+            gh release edit "v$version" --draft=true
+            throw
+          } finally {
+            Get-Process exodus-desktop -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
