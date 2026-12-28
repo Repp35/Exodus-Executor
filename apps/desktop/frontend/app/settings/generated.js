@@ -80,20 +80,11 @@ window.ExodusExecutorManifest = {
           "title": "Clientes",
           "components": [
             {
-              "id": "multiInstance",
-              "title": "Multi-instance",
-              "type": "toggle",
-              "default": false,
-              "description": "Indisponível nesta versão. Suporte a múltiplos clientes",
-              "available": false
-            },
-            {
               "id": "autoReconnect",
-              "title": "Auto Reconnect",
+              "title": "Reconexão automática",
               "type": "toggle",
-              "default": false,
-              "description": "Indisponível nesta versão. Reconectar quando a sessão cair",
-              "available": false
+              "default": true,
+              "description": "Tenta conectar novamente quando a sessão cair"
             }
           ]
         }

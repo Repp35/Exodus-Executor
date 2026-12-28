@@ -170,6 +170,30 @@ test("auto attach is unconditional and status follows confirmed clients", async 
   s.controller.abort();
 });
 
+test("the reconnection switch leaves the first attach automatic and permits manual recovery", async () => {
+  let attached = false, calls = 0;
+  const s = setup(async command => {
+    if (command === "engine_status") return { state: "ready" };
+    if (command === "engine_clients")
+      return [{ id: "123", pid: 123, name: "Roblox", state: attached ? "attached" : "detected" }];
+    if (command === "engine_attach") {
+      calls++;
+      attached = true;
+      return { attached: true };
+    }
+  });
+  s.w.ExecutorPreferences.autoReconnect = false;
+  await s.engine.started;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls, 1);
+  attached = false;
+  await s.w.RefreshClients();
+  assert.equal(calls, 1);
+  assert.equal(await s.w.AttachClient("123"), true);
+  assert.equal(calls, 2);
+  s.controller.abort();
+});
+
 test("ignores malformed client rows without breaking discovery", async () => {
   const s = setup(command => command === "engine_status" ? { state: "ready" } :
     [null, { id: "123", pid: 123, name: "Roblox", state: "attached" }]);

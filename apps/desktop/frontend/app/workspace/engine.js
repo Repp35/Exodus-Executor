@@ -4,7 +4,9 @@
     const maxSourceBytes = 1024 * 1024;
     let state = "unavailable", busy = false, timer, statusRequest, clientsRequest;
     const attaching = new Map(), retryAfter = new Map(), autoRetryAfter = new Map();
+    const attempted = new Set();
     const autoExecuted = new Set(), autoExecuting = new Set();
+    let connected = new Set();
     const alive = () => !w.signal.aborted && !w.closing;
     const unavailable = (error) => ({ state: "unavailable", error });
     w.EngineStatus = unavailable("Abra o aplicativo desktop para consultar o motor.");
@@ -18,7 +20,7 @@
       autoExecuting.add(pid);
       try {
         const names = await invoke("engine_auto_execute", { clientId: row.id });
-        autoExecuted.add(pid);
+        if (connected.has(pid)) autoExecuted.add(pid);
         autoRetryAfter.delete(pid);
         if (alive() && names?.length)
           w.Output?.append(`Auto Execute: ${names.length} script(s) enviados ao cliente ${pid}.`, "info");
@@ -45,7 +47,8 @@
             const present = new Set(rows.filter(Boolean).map(row => row.pid));
             for (const pid of retryAfter.keys()) if (!present.has(pid)) retryAfter.delete(pid);
             for (const pid of autoRetryAfter.keys()) if (!present.has(pid)) autoRetryAfter.delete(pid);
-            const connected = new Set(rows.filter(row => row?.state === "attached").map(row => row.pid));
+            for (const pid of attempted) if (!present.has(pid)) attempted.delete(pid);
+            connected = new Set(rows.filter(row => row?.state === "attached").map(row => row.pid));
             for (const pid of autoExecuted) if (!connected.has(pid)) autoExecuted.delete(pid);
             if (w.ExecutorPreferences?.autoExecute)
               for (const row of rows)
@@ -55,6 +58,7 @@
             if (state === "ready")
               for (const row of rows)
                 if (row?.state === "detected" && !attaching.has(row.id) &&
+                    (!attempted.has(row.pid) || w.ExecutorPreferences?.autoReconnect !== false) &&
                     Date.now() >= (retryAfter.get(row.pid) || 0))
                   void attach(row.id);
           }
@@ -100,6 +104,7 @@
     function attach(clientId) {
       if (!invoke || !alive()) return Promise.resolve(false);
       if (attaching.has(clientId)) return attaching.get(clientId);
+      attempted.add(Number(clientId));
       const request = (async () => {
         try {
           const receipt = await invoke("engine_attach", { clientId });

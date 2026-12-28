@@ -43,8 +43,13 @@ fn main() {
                 desktop::data::resolve_base_dir(app.handle()).map_err(std::io::Error::other)?;
             std::env::set_var("EXODUS_DATA_DIR", &dir);
             if std::env::var_os("EXODUS_SOL_WORKER_PATH").is_none() {
-                if let Ok(path) = app.path().resolve("sol_worker.exe", tauri::path::BaseDirectory::Resource) {
-                    if path.is_file() { std::env::set_var("EXODUS_SOL_WORKER_PATH", path); }
+                if let Ok(path) = app
+                    .path()
+                    .resolve("sol_worker.exe", tauri::path::BaseDirectory::Resource)
+                {
+                    if path.is_file() {
+                        std::env::set_var("EXODUS_SOL_WORKER_PATH", path);
+                    }
                 }
             }
             app.asset_protocol_scope()

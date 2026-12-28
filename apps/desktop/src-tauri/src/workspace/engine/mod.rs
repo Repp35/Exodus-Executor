@@ -26,15 +26,20 @@ pub(super) fn sol_mode() -> bool {
 }
 
 #[cfg(windows)]
-pub fn restart_sol_worker() { sol::restart(); }
+pub fn restart_sol_worker() {
+    sol::restart();
+}
 
 #[cfg(windows)]
-pub(super) fn send_sol(pid: u32, source: &str) -> Result<(), String> { sol::send(pid, source) }
+pub(super) fn send_sol(pid: u32, source: &str) -> Result<(), String> {
+    sol::send(pid, source)
+}
 
 #[cfg(windows)]
 fn attached(pid: u32) -> bool {
-    if sol_mode() { sol::attached(pid) }
-    else if alpen_mode() {
+    if sol_mode() {
+        sol::attached(pid)
+    } else if alpen_mode() {
         alpen::loaded(pid)
     } else {
         velocity::pipe_available(pid)
@@ -42,14 +47,22 @@ fn attached(pid: u32) -> bool {
 }
 
 #[tauri::command]
-pub fn engine_status(app: tauri::AppHandle) -> EngineStatus {
+pub async fn engine_status(app: tauri::AppHandle) -> EngineStatus {
     #[cfg(windows)]
-    let configured = sol_mode() || (injector::configured(&app, alpen_mode())
-        && (!alpen_mode() || alpen::configured_module().is_some()));
-    #[cfg(windows)]
-    let attached = clients::discover()
-        .map(|rows| rows.iter().any(|c| c.state == "attached"))
-        .unwrap_or(false);
+    let (configured, attached) = tauri::async_runtime::spawn_blocking(move || {
+        let configured = if sol_mode() {
+            sol::status().is_ok()
+        } else {
+            injector::configured(&app, alpen_mode())
+                && (!alpen_mode() || alpen::configured_module().is_some())
+        };
+        let attached = clients::discover()
+            .map(|rows| rows.iter().any(|c| c.state == "attached"))
+            .unwrap_or(false);
+        (configured, attached)
+    })
+    .await
+    .unwrap_or((false, false));
     #[cfg(windows)]
     let ready = configured || attached;
     #[cfg(not(windows))]
@@ -63,7 +76,7 @@ pub fn engine_status(app: tauri::AppHandle) -> EngineStatus {
         error: if ready {
             ""
         } else {
-            "Configure o injetor e o payload compatível ou conecte um cliente"
+            "Motor indisponível. Consulte engine.log na pasta de dados."
         },
         installed_candidates: installations::discover(),
         max_source_bytes: validation::MAX_SOURCE_BYTES,

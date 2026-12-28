@@ -52,7 +52,9 @@ fn launch() -> Result<Worker, String> {
     thread::spawn(move || {
         for line in BufReader::new(stdout).lines() {
             let Ok(line) = line else { break };
-            let Ok(response) = serde_json::from_str(&line) else { break };
+            let Ok(response) = serde_json::from_str(&line) else {
+                break;
+            };
             if sender.send(response).is_err() {
                 break;
             }
@@ -135,7 +137,10 @@ pub fn status() -> Result<Option<(u32, bool)>, String> {
 }
 
 pub fn attached(pid: u32) -> bool {
-    status().ok().flatten().is_some_and(|(found, ready)| found == pid && ready)
+    status()
+        .ok()
+        .flatten()
+        .is_some_and(|(found, ready)| found == pid && ready)
 }
 
 pub fn attach(pid: u32) -> Result<(), String> {

@@ -85,16 +85,7 @@ fn copy_directory(old: &Path, new: &Path) -> Result<(), String> {
 }
 
 fn copy_user_data(old: &Path, new: &Path) -> Result<(), String> {
-    for name in [
-        "options.json",
-        "executor-options.json",
-        "workspace/state.json",
-        "configs/session.json",
-        "assets/custom.css",
-        "assets/wallpaper.jpg",
-        "assets/wallpaper.png",
-        "assets/wallpaper.webp",
-    ] {
+    for name in ["options.json", "executor-options.json"] {
         let from = old.join(name);
         let to = new.join(name);
         if from.is_file() && !to.exists() {
@@ -102,26 +93,13 @@ fn copy_user_data(old: &Path, new: &Path) -> Result<(), String> {
             write_atomic(&to, &bytes)?;
         }
     }
-    for name in ["scripts", "autoexec", "workspace"] {
+    for name in ["scripts", "autoexec", "workspace", "assets", "configs"] {
         let directory = old.join(name);
         if !directory.is_dir() {
             continue;
         }
         // Subpastas de workspace criadas por scripts também sobrevivem à troca de pasta.
         copy_directory(&directory, &new.join(name))?;
-    }
-    let configs = old.join("configs");
-    if configs.is_dir() {
-        for item in std::fs::read_dir(configs).map_err(|err| err.to_string())? {
-            let item = item.map_err(|err| err.to_string())?;
-            let from = item.path();
-            if from.is_file() && from.extension().is_some_and(|ext| ext == "json") {
-                let to = new.join("configs").join(item.file_name());
-                if !to.exists() {
-                    write_atomic(&to, &std::fs::read(from).map_err(|err| err.to_string())?)?;
-                }
-            }
-        }
     }
     Ok(())
 }

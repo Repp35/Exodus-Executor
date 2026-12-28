@@ -25,5 +25,6 @@ pub async fn apply_available_update(app: tauri::AppHandle) -> Result<bool, Strin
         .download_and_install(|_, _| {}, || {})
         .await
         .map_err(|err| err.to_string())?;
+    app.restart();
     Ok(true)
 }

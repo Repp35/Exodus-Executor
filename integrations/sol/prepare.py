@@ -6,8 +6,20 @@ root = Path(sys.argv[1]).resolve()
 source = root / "src" / "FAPI"
 replacements = {
     "bridge.py": [
-        ("parent = appData / 'FunnyExecutor'", "parent = Path(os.environ['EXODUS_DATA_DIR'])"),
-        ("if os.path.exists(oldParent / 'workspace'):", "if False and os.path.exists(oldParent / 'workspace'):"),
+        (
+            "appData = Path(os.environ['APPDATA'])\n"
+            "parent = appData / 'FunnyExecutor'\n"
+            "oldParent = Path(__file__).resolve().parent\n\n"
+            "if os.path.exists(oldParent / 'workspace'):\n"
+            "    shutil.copytree(oldParent / 'workspace', appData / 'workspace')\n"
+            "    shutil.rmtree(oldParent / 'workspace')",
+            "parent = Path(os.environ['EXODUS_DATA_DIR'])",
+        ),
+        (
+            'httpd = socketserver.ThreadingTCPServer(("127.0.0.1", port), Handler)',
+            'socketserver.ThreadingTCPServer.allow_reuse_address = True\n'
+            '    httpd = socketserver.ThreadingTCPServer(("127.0.0.1", port), Handler)',
+        ),
     ],
     "offsets.py": [
         ("appData = Path(os.environ['APPDATA']+'\\\\FunnyExecutor')", "appData = Path(os.environ['EXODUS_DATA_DIR'])"),

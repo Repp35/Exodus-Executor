@@ -75,42 +75,15 @@ jobs:
       - run: npm run stage
       - run: npm test
       - name: Formatar código nativo
-        run: cargo fmt --manifest-path src-tauri/Cargo.toml
-      - uses: actions/upload-artifact@v4
-        with:
-          name: native-formatted
-          path: apps/desktop/src-tauri/src/
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - run: npm run check:native
       - name: Empacotar motor MIT
         shell: pwsh
-        run: |
-          python -m pip install --disable-pip-version-check pyinstaller pymem pywin32 pydirectinput requests pyperclip psutil zstandard websocket-client
-          if ($LASTEXITCODE -ne 0) { throw 'Falha nas dependências do motor' }
-          python ../../integrations/sol/prepare.py ../../engine-source
-          if ($LASTEXITCODE -ne 0) { throw 'Falha ao preparar motor' }
-          python -m PyInstaller --onefile --console --name sol_worker --paths ../../engine-source/src --add-data "../../engine-source/src/FAPI/luau;FAPI/luau" ../../integrations/sol/worker.py
-          if ($LASTEXITCODE -ne 0) { throw 'Falha ao empacotar motor' }
-          New-Item -ItemType Directory -Force src-tauri/resources | Out-Null
-          Copy-Item dist/sol_worker.exe src-tauri/resources/sol_worker.exe
-          Copy-Item ../../engine-source/LICENSE src-tauri/resources/SOL-LICENSE.txt
-          Copy-Item ../../engine-source/src/FAPI/fvm/LICENSE src-tauri/resources/FIU-LICENSE.txt
-          $config = @{ bundle = @{ resources = @{
-            'resources/sol_worker.exe' = 'sol_worker.exe'
-            'resources/SOL-LICENSE.txt' = 'SOL-LICENSE.txt'
-            'resources/FIU-LICENSE.txt' = 'FIU-LICENSE.txt'
-          } } } | ConvertTo-Json -Depth 4
-          [System.IO.File]::WriteAllText('src-tauri/tauri.engine.conf.json', $config, (New-Object System.Text.UTF8Encoding($false)))
+        run: ../../integrations/sol/build.ps1
       - name: Verificar inicialização do motor
         shell: pwsh
         run: |
-          $env:EXODUS_DATA_DIR = Join-Path $env:RUNNER_TEMP 'exodus-worker-test'
-          @'
-          import json, subprocess
-          p = subprocess.run(['dist/sol_worker.exe'], input='{"id":1,"command":"status"}\n', text=True, capture_output=True, timeout=45)
-          if p.returncode != 0: raise SystemExit(p.stderr)
-          result = json.loads(p.stdout.strip())
-          assert result['id'] == 1 and result['ok'] and result['value']['attached'] is False, result
-          '@ | python -
+          python ../../integrations/sol/smoke.py dist/sol_worker.exe ../../engine-source
           if ($LASTEXITCODE -ne 0) { throw 'Motor não iniciou corretamente' }
       - name: Empacotar instalador Windows
         run: npx tauri build --bundles nsis --config src-tauri/tauri.engine.conf.json
