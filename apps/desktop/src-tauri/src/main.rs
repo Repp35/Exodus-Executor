@@ -6,7 +6,11 @@ mod workspace;
 use tauri::Manager;
 
 fn main() {
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    if let Some(key) = option_env!("EXODUS_UPDATER_PUBLIC_KEY").filter(|key| !key.is_empty()) {
+        builder = builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build());
+    }
+    builder
         .manage(desktop::window::PanelShortcut::default())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(
@@ -23,7 +27,10 @@ fn main() {
             // A private package may include module.dll as a Tauri resource.
             // Resolve it at startup so every engine command uses the same path.
             if std::env::var_os("EXODUS_ALPEN_MODULE_PATH").is_none() {
-                if let Ok(path) = app.path().resolve("module.dll", tauri::path::BaseDirectory::Resource) {
+                if let Ok(path) = app
+                    .path()
+                    .resolve("module.dll", tauri::path::BaseDirectory::Resource)
+                {
                     if path.is_file() {
                         std::env::set_var("EXODUS_ALPEN_MODULE_PATH", path);
                         if std::env::var_os("EXODUS_ENGINE").is_none() {
@@ -32,10 +39,30 @@ fn main() {
                     }
                 }
             }
+            let dir =
+                desktop::data::resolve_base_dir(app.handle()).map_err(std::io::Error::other)?;
+            std::env::set_var("EXODUS_DATA_DIR", &dir);
+            if std::env::var_os("EXODUS_SOL_WORKER_PATH").is_none() {
+                if let Ok(path) = app
+                    .path()
+                    .resolve("sol_worker.exe", tauri::path::BaseDirectory::Resource)
+                {
+                    if path.is_file() {
+                        std::env::set_var("EXODUS_SOL_WORKER_PATH", path);
+                    }
+                }
+            }
+            app.asset_protocol_scope()
+                .allow_directory(dir.join("assets"), true)?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             workspace::scripts::save_script,
+            workspace::storage::read_workspace,
+            workspace::storage::write_workspace,
+            workspace::autoexec::engine_auto_execute,
+            desktop::assets::get_user_assets,
+            desktop::update::apply_available_update,
             workspace::engine::engine_status,
             workspace::engine::engine_clients,
             workspace::engine::engine_attach,

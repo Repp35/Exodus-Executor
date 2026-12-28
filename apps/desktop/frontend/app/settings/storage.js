@@ -11,7 +11,7 @@
           return;
         } catch {}
       }
-      base().SetValue("Pasta do executável (só no app)", true);
+      base().SetValue("Pasta de dados (só no app)", true);
     }
     async function applyBaseDir(path) {
       if (!invoke) return;

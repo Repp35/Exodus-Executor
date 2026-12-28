@@ -71,8 +71,7 @@ window.ExodusExecutorManifest = {
               "title": "Auto Execute",
               "type": "toggle",
               "default": false,
-              "description": "Indisponível nesta versão. Preferência de execução automática",
-              "available": false
+              "description": "Executa arquivos de autoexec ao conectar cada cliente"
             }
           ]
         },
@@ -81,20 +80,11 @@ window.ExodusExecutorManifest = {
           "title": "Clientes",
           "components": [
             {
-              "id": "multiInstance",
-              "title": "Multi-instance",
-              "type": "toggle",
-              "default": false,
-              "description": "Indisponível nesta versão. Suporte a múltiplos clientes",
-              "available": false
-            },
-            {
               "id": "autoReconnect",
-              "title": "Auto Reconnect",
+              "title": "Reconexão automática",
               "type": "toggle",
-              "default": false,
-              "description": "Indisponível nesta versão. Reconectar quando a sessão cair",
-              "available": false
+              "default": true,
+              "description": "Tenta conectar novamente quando a sessão cair"
             }
           ]
         }
@@ -256,10 +246,10 @@ window.ExodusExecutorManifest = {
             {
               "config": false,
               "default": "",
-              "description": "Onde ficam as configs e os arquivos da UI",
+              "description": "Scripts salvos, sessão, workspace e assets editáveis",
               "id": "baseFolder",
               "persist": false,
-              "title": "Pasta do executor",
+              "title": "Pasta de dados",
               "type": "input"
             },
             {

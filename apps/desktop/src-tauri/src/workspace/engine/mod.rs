@@ -1,26 +1,45 @@
 //! Native application contract. Discovery does not imply attachment or execution.
 #[cfg(windows)]
-mod alpen;
+pub(super) mod alpen;
 #[cfg(windows)]
-mod clients;
+pub(super) mod clients;
 #[cfg(windows)]
 mod injector;
 mod installations;
-mod types;
-mod validation;
 #[cfg(windows)]
-mod velocity;
+mod sol;
+mod types;
+pub(super) mod validation;
+#[cfg(windows)]
+pub(super) mod velocity;
 
 use types::{AttachReceipt, EngineClient, EngineStatus, ExecutionReceipt};
 
 #[cfg(windows)]
-fn alpen_mode() -> bool {
+pub(super) fn alpen_mode() -> bool {
     std::env::var("EXODUS_ENGINE").is_ok_and(|value| value.eq_ignore_ascii_case("alpen"))
 }
 
 #[cfg(windows)]
+pub(super) fn sol_mode() -> bool {
+    std::env::var_os("EXODUS_ENGINE").is_none() && sol::configured()
+}
+
+#[cfg(windows)]
+pub fn restart_sol_worker() {
+    sol::restart();
+}
+
+#[cfg(windows)]
+pub(super) fn send_sol(pid: u32, source: &str) -> Result<(), String> {
+    sol::send(pid, source)
+}
+
+#[cfg(windows)]
 fn attached(pid: u32) -> bool {
-    if alpen_mode() {
+    if sol_mode() {
+        sol::attached(pid)
+    } else if alpen_mode() {
         alpen::loaded(pid)
     } else {
         velocity::pipe_available(pid)
@@ -28,14 +47,22 @@ fn attached(pid: u32) -> bool {
 }
 
 #[tauri::command]
-pub fn engine_status(app: tauri::AppHandle) -> EngineStatus {
+pub async fn engine_status(app: tauri::AppHandle) -> EngineStatus {
     #[cfg(windows)]
-    let configured = injector::configured(&app, alpen_mode())
-        && (!alpen_mode() || alpen::configured_module().is_some());
-    #[cfg(windows)]
-    let attached = clients::discover()
-        .map(|rows| rows.iter().any(|c| c.state == "attached"))
-        .unwrap_or(false);
+    let (configured, attached) = tauri::async_runtime::spawn_blocking(move || {
+        let configured = if sol_mode() {
+            sol::status().is_ok()
+        } else {
+            injector::configured(&app, alpen_mode())
+                && (!alpen_mode() || alpen::configured_module().is_some())
+        };
+        let attached = clients::discover()
+            .map(|rows| rows.iter().any(|c| c.state == "attached"))
+            .unwrap_or(false);
+        (configured, attached)
+    })
+    .await
+    .unwrap_or((false, false));
     #[cfg(windows)]
     let ready = configured || attached;
     #[cfg(not(windows))]
@@ -49,7 +76,7 @@ pub fn engine_status(app: tauri::AppHandle) -> EngineStatus {
         error: if ready {
             ""
         } else {
-            "Configure o injetor e o payload compatível ou conecte um cliente"
+            "Motor indisponível. Consulte engine.log na pasta de dados."
         },
         installed_candidates: installations::discover(),
         max_source_bytes: validation::MAX_SOURCE_BYTES,
@@ -79,7 +106,9 @@ pub async fn engine_attach(
             if !clients::discover()?.iter().any(|c| c.pid == pid) {
                 return Err("Cliente Roblox não encontrado".into());
             }
-            if alpen_mode() {
+            if sol_mode() {
+                sol::attach(pid)?;
+            } else if alpen_mode() {
                 alpen::attach(pid, &app)?;
             } else {
                 velocity::attach(pid, &app)?;
@@ -109,13 +138,18 @@ pub async fn engine_execute(
             let mut selected = Vec::with_capacity(client_ids.len());
             for id in client_ids {
                 let pid = id.parse::<u32>().map_err(|e| e.to_string())?;
-                if !running.iter().any(|c| c.pid == pid && c.state == "attached") {
+                if !running
+                    .iter()
+                    .any(|c| c.pid == pid && c.state == "attached")
+                {
                     return Err(format!("Cliente {pid} não está conectado"));
                 }
                 selected.push(pid);
             }
             for pid in selected {
-                if alpen_mode() {
+                if sol_mode() {
+                    sol::send(pid, &source)?;
+                } else if alpen_mode() {
                     alpen::send(pid, &source)?;
                 } else {
                     velocity::send(pid, &source)?;

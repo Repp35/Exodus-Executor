@@ -1,0 +1,78 @@
+name: Release Windows
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: xyzbullet/Sol
+          ref: 9e1aecf5c18beae203511a5ef4d743dc3116c761
+          path: engine-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar versão e assinatura
+        shell: pwsh
+        env:
+          EXODUS_UPDATER_PUBLIC_KEY: ${{ vars.EXODUS_UPDATER_PUBLIC_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'A tag precisa apontar para o main' }
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw 'A tag não corresponde à versão do aplicativo' }
+          if (!$env:TAURI_SIGNING_PRIVATE_KEY -or !$env:EXODUS_UPDATER_PUBLIC_KEY) {
+            throw 'Configure a chave privada em Secrets e a chave pública em Variables antes da release'
+          }
+      - run: npm ci
+      - run: npm run stage
+      - run: npm run check
+      - run: npm test
+      - name: Empacotar motor
+        shell: pwsh
+        run: ../../integrations/sol/build.ps1
+      - name: Verificar motor
+        shell: pwsh
+        run: |
+          python ../../integrations/sol/smoke.py dist/sol_worker.exe ../../engine-source
+          if ($LASTEXITCODE -ne 0) { throw 'Motor não iniciou corretamente' }
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXODUS_UPDATER_PUBLIC_KEY: ${{ vars.EXODUS_UPDATER_PUBLIC_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: apps/desktop
+          tagName: ${{ github.ref_name }}
+          releaseName: Exodus ${{ github.ref_name }}
+          releaseBody: Instalador Windows e atualização assinada do Exodus Executor.
+          releaseDraft: true
+          prerelease: false
+          uploadUpdaterJson: true
+          updaterJsonPreferNsis: true
+          args: --bundles nsis --config src-tauri/tauri.engine.conf.json --config src-tauri/tauri.release.conf.json

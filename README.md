@@ -5,6 +5,8 @@
   <img src="screen/ghost.png" width="840" alt="Interface do Exodus">
 </div>
 
+Scripts, ajustes e assets ficam na pasta de dados do Exodus e permanecem entre atualizações.
+
 ## Desenvolvimento
 
 Requisitos: Node.js 22+, Rust e os pré-requisitos do Tauri.

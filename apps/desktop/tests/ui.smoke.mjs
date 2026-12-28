@@ -65,7 +65,7 @@ try {
     return Exodus.SelectedClientIds();
   }), []);
   await page.evaluate(() => Exodus.SetClients([]));
-  assert.equal(await page.evaluate(() => Exodus.Options.autoExecute.Element.inert), true);
+  assert.equal(await page.evaluate(() => Exodus.Options.autoExecute.Element.inert), false);
 
   await page.locator('[data-page="search"]').click();
   const query = page.locator("#catalog-search");

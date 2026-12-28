@@ -1,9 +1,9 @@
 //! Launches the bundled module loader (or an explicitly configured injector)
 //! and checks actual payload readiness before reporting attach.
 use std::{
+    io::Read,
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    io::Read,
     thread,
     time::{Duration, Instant},
 };
@@ -25,7 +25,11 @@ fn bundled(app: &tauri::AppHandle) -> Option<PathBuf> {
 }
 
 pub fn configured(app: &tauri::AppHandle, module: bool) -> bool {
-    if module { bundled(app).is_some() || external().is_some() } else { external().is_some() }
+    if module {
+        bundled(app).is_some() || external().is_some()
+    } else {
+        external().is_some()
+    }
 }
 
 pub fn attach(
@@ -73,7 +77,10 @@ pub fn attach(
             if let Some(mut stderr) = child.stderr.take() {
                 let _ = stderr.read_to_string(&mut detail);
             }
-            return Err(format!("Injetor terminou ({status}), mas {channel} não apareceu: {}", detail.trim()));
+            return Err(format!(
+                "Injetor terminou ({status}), mas {channel} não apareceu: {}",
+                detail.trim()
+            ));
         }
         if started.elapsed() >= ATTACH_TIMEOUT {
             let _ = child.kill();

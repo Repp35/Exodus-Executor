@@ -1,19 +1,14 @@
-//! Pasta do executor e configs com nome.
-//!
-//! A pasta base do Exodus Executor é, por padrão, a pasta onde o exe
-//! dele está. Nela ficam os arquivos da UI (por enquanto): `options.json`
-//! (o auto save — uma única config que se atualiza a cada mudança) e
-//! `configs/` (as configs com nome, salvas/carregadas/apagadas pela UI).
-//! O workspace e os assets vão morar na mesma pasta depois.
-//!
-//! A pasta pode ser trocada pela UI; a escolha fica guardada fora da
-//! pasta base (na pasta de config do SO), para sobreviver à troca.
+//! Dados editáveis do usuário, separados dos arquivos instalados do aplicativo.
+//! A escolha da pasta fica na configuração do SO para sobreviver à troca de pasta.
 
 use serde_json::Value;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::Manager;
+
+const CUSTOM_CSS: &str =
+    "/* Personalize o Exodus aqui. Salve para ver a mudança no aplicativo. */\n";
 
 /// Write in the destination directory and replace only after the data is complete.
 pub fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
@@ -46,7 +41,70 @@ pub fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-/// A pasta base resolvida: escolha salva > pasta do exe > config do SO.
+fn ensure_layout(path: &Path) -> Result<(), String> {
+    for name in ["configs", "scripts", "autoexec", "workspace", "assets"] {
+        std::fs::create_dir_all(path.join(name)).map_err(|err| err.to_string())?;
+    }
+    let css = path.join("assets/custom.css");
+    if !css.exists() {
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(css)
+        {
+            Ok(mut file) => file
+                .write_all(CUSTOM_CSS.as_bytes())
+                .map_err(|err| err.to_string())?,
+            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(err) => return Err(err.to_string()),
+        }
+    }
+    Ok(())
+}
+
+fn copy_directory(old: &Path, new: &Path) -> Result<(), String> {
+    for entry in std::fs::read_dir(old).map_err(|err| err.to_string())? {
+        let entry = entry.map_err(|err| err.to_string())?;
+        let source = entry.path();
+        let destination = new.join(entry.file_name());
+        let metadata = std::fs::symlink_metadata(&source).map_err(|err| err.to_string())?;
+        if metadata.file_type().is_symlink() {
+            continue;
+        }
+        if metadata.is_dir() {
+            std::fs::create_dir_all(&destination).map_err(|err| err.to_string())?;
+            copy_directory(&source, &destination)?;
+        } else if metadata.is_file() && !destination.exists() {
+            write_atomic(
+                &destination,
+                &std::fs::read(source).map_err(|err| err.to_string())?,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn copy_user_data(old: &Path, new: &Path) -> Result<(), String> {
+    for name in ["options.json", "executor-options.json"] {
+        let from = old.join(name);
+        let to = new.join(name);
+        if from.is_file() && !to.exists() {
+            let bytes = std::fs::read(&from).map_err(|err| err.to_string())?;
+            write_atomic(&to, &bytes)?;
+        }
+    }
+    for name in ["scripts", "autoexec", "workspace", "assets", "configs"] {
+        let directory = old.join(name);
+        if !directory.is_dir() {
+            continue;
+        }
+        // Subpastas de workspace criadas por scripts também sobrevivem à troca de pasta.
+        copy_directory(&directory, &new.join(name))?;
+    }
+    Ok(())
+}
+
+/// A pasta base resolvida: escolha salva > pasta local de dados do aplicativo.
 pub fn resolve_base_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     if let Ok(dir) = app.path().app_config_dir() {
         let file = dir.join("base-dir.json");
@@ -55,18 +113,29 @@ pub fn resolve_base_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
                 if let Some(path) = saved["path"].as_str() {
                     let path = PathBuf::from(path);
                     if path.is_dir() {
+                        ensure_layout(&path)?;
                         return Ok(path);
                     }
                 }
             }
         }
     }
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(parent) = exe.parent() {
-            return Ok(parent.to_path_buf());
+    let path = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|err| err.to_string())?;
+    std::fs::create_dir_all(&path).map_err(|err| err.to_string())?;
+    let migration = path.join(".legacy-migrated");
+    if !migration.exists() {
+        if let Ok(exe) = std::env::current_exe() {
+            if let Some(parent) = exe.parent().filter(|parent| *parent != path.as_path()) {
+                copy_user_data(parent, &path)?;
+            }
         }
+        write_atomic(&migration, b"1")?;
     }
-    app.path().app_config_dir().map_err(|err| err.to_string())
+    ensure_layout(&path)?;
+    Ok(path)
 }
 
 fn base_override_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -82,8 +151,7 @@ pub fn get_base_dir(app: tauri::AppHandle) -> Result<String, String> {
     Ok(resolve_base_dir(&app)?.to_string_lossy().into_owned())
 }
 
-/// Troca a pasta base. Cria a pasta se não existir e leva o `options.json`
-/// junto quando a pasta nova ainda não tem um.
+/// Troca a pasta base, copiando os dados existentes sem substituir arquivos do destino.
 #[tauri::command]
 pub fn set_base_dir(app: tauri::AppHandle, path: String) -> Result<String, String> {
     let path = PathBuf::from(path.trim());
@@ -96,25 +164,23 @@ pub fn set_base_dir(app: tauri::AppHandle, path: String) -> Result<String, Strin
     }
     let path = std::path::absolute(&path).map_err(|err| err.to_string())?;
     let old = resolve_base_dir(&app)?;
-    let old_options = old.join("options.json");
-    let new_options = path.join("options.json");
-    if old_options != new_options && old_options.is_file() && !new_options.exists() {
-        let bytes = std::fs::read(&old_options).map_err(|err| err.to_string())?;
-        write_atomic(&new_options, &bytes)?;
+    if old != path {
+        copy_user_data(&old, &path)?;
     }
-    let old_executor = old.join("executor-options.json");
-    let new_executor = path.join("executor-options.json");
-    if old_executor != new_executor && old_executor.is_file() && !new_executor.exists() {
-        let bytes = std::fs::read(&old_executor).map_err(|err| err.to_string())?;
-        write_atomic(&new_executor, &bytes)?;
-    }
+    ensure_layout(&path)?;
     let override_path = base_override_path(&app)?;
     if let Some(parent) = override_path.parent() {
         std::fs::create_dir_all(parent).map_err(|err| err.to_string())?;
     }
     let text = serde_json::to_string(&serde_json::json!({ "path": path }))
         .map_err(|err| err.to_string())?;
+    app.asset_protocol_scope()
+        .allow_directory(path.join("assets"), true)
+        .map_err(|err| err.to_string())?;
     write_atomic(&override_path, text.as_bytes())?;
+    std::env::set_var("EXODUS_DATA_DIR", &path);
+    #[cfg(windows)]
+    crate::workspace::engine::restart_sol_worker();
     Ok(path.to_string_lossy().into_owned())
 }
 

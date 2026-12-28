@@ -1,6 +1,7 @@
 node_modules/
 dist/
 target/
+__pycache__/
 test-results/
 apps/desktop/src-tauri/gen/
 
@@ -9,3 +10,8 @@ apps/desktop/src-tauri/gen/
 /apps/desktop/src-tauri/resources/
 /apps/desktop/src-tauri/tauri.private.conf.json
 /integrations/injector/x64/
+/engine-source/
+/apps/desktop/build/
+/apps/desktop/sol_worker.spec
+/apps/desktop/src-tauri/tauri.engine.conf.json
+*.key
