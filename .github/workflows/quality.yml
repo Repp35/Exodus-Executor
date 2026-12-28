@@ -34,6 +34,7 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: python3 ../../integrations/sol/test_worker.py
+      - run: python3 ../../integrations/sol/test_bridge_security.py
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
       - run: git diff --exit-code -- frontend/app/settings/generated.js frontend/ui/settings/generated.js
@@ -85,25 +86,21 @@ jobs:
         run: |
           python ../../integrations/sol/smoke.py dist/sol_worker.exe ../../engine-source
           if ($LASTEXITCODE -ne 0) { throw 'Motor não iniciou corretamente' }
+      - name: Configurar assinatura Authenticode
+        shell: pwsh
+        run: ./scripts/setup-codesigning.ps1
       - name: Empacotar instalador Windows
-        run: npx tauri build --bundles nsis --config src-tauri/tauri.windows.conf.json --config src-tauri/tauri.engine.conf.json
-      - name: Criar executável único
+        run: npx tauri build --bundles nsis --config src-tauri/tauri.windows.conf.json --config src-tauri/tauri.engine.conf.json --config src-tauri/tauri.signing.conf.json
+      - name: Preparar instalador convencional
         shell: pwsh
-        run: ../../apps/bootstrapper/build.ps1 -TestMode
-      - name: Testar primeira abertura sem setup manual
+        run: ./scripts/package-installer.ps1
+      - name: Testar instalação Windows
         shell: pwsh
-        run: |
-          $bootstrapper = (Resolve-Path ../../apps/bootstrapper/dist/Exodus.exe).Path
-          $env:EXODUS_TEST_INSTALLER = (Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1).FullName
-          $app = Join-Path $env:LOCALAPPDATA 'Exodus Executor'
-          $process = Start-Process $bootstrapper -PassThru
-          if (!$process.WaitForExit(90000)) {
-            Stop-Process -Id $process.Id -Force
-            throw 'Bootstrapper não terminou em 90 segundos'
-          }
-          if ($process.ExitCode -ne 0) { throw "Bootstrapper falhou: $($process.ExitCode)" }
-          if (!(Test-Path (Join-Path $app 'sol_worker.exe'))) { throw 'Motor ausente após abertura' }
-          if (!(Test-Path (Join-Path $app 'exodus-desktop.exe')) -and !(Test-Path (Join-Path $app 'Exodus Executor.exe'))) { throw 'Aplicativo ausente após abertura' }
-          $installed = (Get-ChildItem $app -Recurse -File | Measure-Object -Property Length -Sum).Sum
-          "Launcher: $((Get-Item $bootstrapper).Length) bytes; instalador: $((Get-Item $env:EXODUS_TEST_INSTALLER).Length) bytes; instalado: $installed bytes" >> $env:GITHUB_STEP_SUMMARY
-          Get-Process exodus-desktop -ErrorAction SilentlyContinue | Stop-Process -Force
+        run: ./scripts/test-installer.ps1 -Installer dist/Exodus.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exodus-windows-installer
+          path: |
+            apps/desktop/dist/Exodus.exe
+            apps/desktop/dist/SHA256SUMS.txt
+          if-no-files-found: error

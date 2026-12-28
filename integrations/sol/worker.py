@@ -29,14 +29,21 @@ def current():
     return executor
 
 def dispatch(request):
+    if not isinstance(request, dict):
+        raise ValueError("Requisição JSON inválida")
     command = request.get("command")
-    instance = current()
+    if command not in ("status", "attach", "execute"):
+        raise ValueError("Comando desconhecido")
     if command == "status":
-        if instance is None:
+        # Status must not initialize a memory-writing SDK or fetch offsets.
+        pid = FAPI.checkProcessByName("RobloxPlayerBeta.exe")
+        if not pid:
             return {"pid": None, "attached": False}
-        return {"pid": instance.sdk.mem.process_id, "attached": bool(instance.injected)}
+        attached = executor is not None and executor.sdk.mem.process_id == pid and bool(executor.injected)
+        return {"pid": pid, "attached": attached}
+    instance = current()
     pid = request.get("pid")
-    if not isinstance(pid, int) or instance is None or instance.sdk.mem.process_id != pid:
+    if type(pid) is not int or instance is None or instance.sdk.mem.process_id != pid:
         raise ValueError("Cliente Roblox não encontrado ou não selecionado")
     if command == "attach":
         instance.inject()

@@ -12,8 +12,8 @@ pub struct UserAssets {
 #[tauri::command]
 pub fn get_user_assets(app: tauri::AppHandle) -> Result<UserAssets, String> {
     let dir = super::data::resolve_base_dir(&app)?.join("assets");
-    let css_path = dir.join("custom.css");
-    let css = std::fs::read(&css_path).map_err(|err| err.to_string())?;
+    let css_path = super::data::checked_path(&dir, std::path::Path::new("custom.css"))?;
+    let css = super::data::read_limited(&css_path, 256 * 1024)?;
     if css.len() > 256 * 1024 {
         return Err("CSS excede o limite de 256 KiB".into());
     }

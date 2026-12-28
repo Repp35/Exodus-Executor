@@ -1,14 +1,14 @@
 //! Sessão em JSON e scripts salvos como arquivos editáveis na pasta do usuário.
+use crate::desktop::data::{checked_path, read_limited};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+static WRITE_LOCK: Mutex<()> = Mutex::new(());
 
 const MAX_STATE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_SCRIPT_BYTES: u64 = 1024 * 1024;
-
-fn session_path(base: &Path) -> PathBuf {
-    base.join("configs/session.json")
-}
 
 fn script_path(base: &Path, name: &str) -> Result<PathBuf, String> {
     let stem = name.split('.').next().unwrap_or("").to_ascii_lowercase();
@@ -37,7 +37,7 @@ fn script_path(base: &Path, name: &str) -> Result<PathBuf, String> {
     {
         return Err("Nome de script inválido".into());
     }
-    Ok(base.join("scripts").join(name))
+    checked_path(base, &Path::new("scripts").join(name))
 }
 
 fn saved_items(state: &Value) -> Result<Vec<(String, String, String)>, String> {
@@ -75,18 +75,16 @@ fn saved_items(state: &Value) -> Result<Vec<(String, String, String)>, String> {
 
 #[tauri::command]
 pub fn read_workspace(app: tauri::AppHandle) -> Result<Option<Value>, String> {
+    let _guard = WRITE_LOCK.lock().map_err(|err| err.to_string())?;
     let base = crate::desktop::data::resolve_base_dir(&app)?;
-    let path = session_path(&base);
-    let legacy = base.join("workspace/state.json");
+    let path = checked_path(&base, Path::new("configs/session.json"))?;
+    let legacy = checked_path(&base, Path::new("workspace/state.json"))?;
     let path = if path.is_file() { path } else { legacy };
     if !path.exists() {
         return Ok(None);
     }
-    let file = std::fs::File::open(path).map_err(|err| err.to_string())?;
-    if file.metadata().map_err(|err| err.to_string())?.len() > MAX_STATE_BYTES as u64 {
-        return Err("Sessão excede o limite de 64 MiB".into());
-    }
-    let mut state: Value = serde_json::from_reader(file).map_err(|err| err.to_string())?;
+    let mut state: Value = serde_json::from_slice(&read_limited(&path, MAX_STATE_BYTES as u64)?)
+        .map_err(|err| err.to_string())?;
     for item in state["saved"]
         .as_array_mut()
         .ok_or("Biblioteca de scripts inválida")?
@@ -97,8 +95,10 @@ pub fn read_workspace(app: tauri::AppHandle) -> Result<Option<Value>, String> {
             if meta.len() > MAX_SCRIPT_BYTES {
                 return Err(format!("Script grande demais: {name}"));
             }
-            item["text"] =
-                Value::String(std::fs::read_to_string(path).map_err(|err| err.to_string())?);
+            item["text"] = Value::String(
+                String::from_utf8(read_limited(&path, MAX_SCRIPT_BYTES)?)
+                    .map_err(|err| err.to_string())?,
+            );
         }
     }
     Ok(Some(state))
@@ -106,6 +106,7 @@ pub fn read_workspace(app: tauri::AppHandle) -> Result<Option<Value>, String> {
 
 #[tauri::command]
 pub fn write_workspace(app: tauri::AppHandle, state: Value) -> Result<(), String> {
+    let _guard = WRITE_LOCK.lock().map_err(|err| err.to_string())?;
     if !state["tabs"].is_array() {
         return Err("Abas inválidas".into());
     }
@@ -115,9 +116,13 @@ pub fn write_workspace(app: tauri::AppHandle, state: Value) -> Result<(), String
         return Err("Sessão excede o limite de 64 MiB".into());
     }
     let base = crate::desktop::data::resolve_base_dir(&app)?;
-    let session = session_path(&base);
+    let session = checked_path(&base, Path::new("configs/session.json"))?;
+    // Validate every target before performing the first write.
+    for (_, name, _) in &next {
+        script_path(&base, name)?;
+    }
     let old: Value = if session.is_file() {
-        serde_json::from_slice(&std::fs::read(&session).map_err(|err| err.to_string())?)
+        serde_json::from_slice(&read_limited(&session, MAX_STATE_BYTES as u64)?)
             .map_err(|err| err.to_string())?
     } else {
         serde_json::json!({"saved": []})
@@ -135,7 +140,8 @@ pub fn write_workspace(app: tauri::AppHandle, state: Value) -> Result<(), String
     for (id, name, text) in &prior {
         let path = script_path(&base, name)?;
         if path.is_file() {
-            let disk = std::fs::read_to_string(&path).map_err(|err| err.to_string())?;
+            let disk = String::from_utf8(read_limited(&path, MAX_SCRIPT_BYTES)?)
+                .map_err(|err| err.to_string())?;
             let submitted = next
                 .iter()
                 .find(|(next_id, _, _)| next_id == id)
@@ -152,7 +158,8 @@ pub fn write_workspace(app: tauri::AppHandle, state: Value) -> Result<(), String
                 .get(id.as_str())
                 .is_none_or(|(old_name, _)| !old_name.eq_ignore_ascii_case(name))
         {
-            let disk = std::fs::read_to_string(&path).map_err(|err| err.to_string())?;
+            let disk = String::from_utf8(read_limited(&path, MAX_SCRIPT_BYTES)?)
+                .map_err(|err| err.to_string())?;
             if disk != *text
                 && !prior
                     .iter()

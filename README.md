@@ -33,3 +33,7 @@
 - Internet na primeira abertura, para pesquisa online e atualizações.
 
 **Versão mais recente:** [consulte a última release](https://github.com/Repp35/Exodus-Executor/releases/latest).
+
+## Instalação e segurança
+
+`Exodus.exe` é o instalador Windows com assistente. Após instalar, abra Exodus Executor pelo menu Iniciar. A distribuição inclui `SHA256SUMS.txt`. A injeção pode causar alertas do Chrome/Defender; assinatura e testes não garantem ausência de detecções. Consulte [estrutura, correções e limitações da revisão de segurança](docs/seguranca.md).

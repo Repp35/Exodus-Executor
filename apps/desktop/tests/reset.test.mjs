@@ -64,3 +64,31 @@ test("reset requires APAGAR and clears only Exodus data before reload", async ()
   assert.deepEqual(events.slice(-4), ["native", "close", "indexeddb", "reload"]);
   assert.deepEqual([...values.keys()], ["another.app"]);
 });
+
+test("switching data folders flushes the current library and reloads the destination", async () => {
+  for (const saved of [true, false]) {
+    const events = [];
+    const w = {
+      Content: { inert: false },
+      Options: { baseFolder: { SetValue() {} } },
+      Files: { flush: async () => { events.push("flush"); return saved; }, closeStorage: () => events.push("close") },
+      FlushUIOptions: async () => {}, SaveExecutorPreferences: async () => {},
+      Notify() {},
+    };
+    const ctx = vm.createContext({
+      ExodusExecutor: {}, location: { reload: () => events.push("reload") },
+      window: { __TAURI__: { core: { invoke: async command => {
+        if (command === "pick_base_dir") return "new-data";
+        events.push(command);
+        return "new-data";
+      } } } },
+    });
+    vm.runInContext(readFileSync(new URL("../frontend/app/settings/storage.js", import.meta.url), "utf8"), ctx);
+    await ctx.ExodusExecutor.storageSettings(w).actions.chooseBaseDir();
+    if (saved) assert.deepEqual(events, ["flush", "set_base_dir", "close", "reload"]);
+    else {
+      assert.deepEqual(events, ["flush", "get_base_dir"]);
+      assert.equal(w.Content.inert, false);
+    }
+  }
+});

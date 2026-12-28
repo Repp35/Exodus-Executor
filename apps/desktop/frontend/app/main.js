@@ -26,7 +26,7 @@ window.mountExodus = async () => {
   const w = (window.Exodus = ExodusUI.CreateWindow({
     Native: !!window.__TAURI__?.window?.getCurrentWindow,
     Title: "Exodus Executor",
-    Version: "v" + (window.__TAURI__?.app?.getVersion ? await window.__TAURI__.app.getVersion() : "0.1.2"),
+    Version: "v" + (window.__TAURI__?.app?.getVersion ? await window.__TAURI__.app.getVersion() : "0.1.3"),
     Author: "by deltapolinha_2915",
   }));
   ExodusExecutor.liveAssets(w);

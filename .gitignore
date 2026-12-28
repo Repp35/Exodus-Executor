@@ -15,3 +15,6 @@ apps/desktop/src-tauri/gen/
 /apps/desktop/sol_worker.spec
 /apps/desktop/src-tauri/tauri.engine.conf.json
 *.key
+*.pfx
+*.p12
+/apps/desktop/src-tauri/tauri.signing.conf.json

@@ -1,6 +1,7 @@
 """Adapt the pinned MIT engine's data paths in an isolated build directory."""
 from pathlib import Path
 import sys
+import shutil
 
 root = Path(sys.argv[1]).resolve()
 source = root / "src" / "FAPI"
@@ -13,7 +14,8 @@ replacements = {
             "if os.path.exists(oldParent / 'workspace'):\n"
             "    shutil.copytree(oldParent / 'workspace', appData / 'workspace')\n"
             "    shutil.rmtree(oldParent / 'workspace')",
-            "parent = Path(os.environ['EXODUS_DATA_DIR'])",
+            "parent = Path(os.environ['EXODUS_DATA_DIR'])\n"
+            "oldParent = Path(__file__).resolve().parent",
         ),
         (
             'httpd = socketserver.ThreadingTCPServer(("127.0.0.1", port), Handler)',
@@ -36,3 +38,8 @@ for filename, changes in replacements.items():
             raise SystemExit(f"Unexpected {filename}: missing or repeated {before!r}")
         text = text.replace(before, after)
     path.write_text(text, encoding="utf-8")
+
+# Apply the local security boundary before FAPI.__init__ starts the HTTP bridge.
+shutil.copyfile(Path(__file__).with_name("bridge_security.py"), source / "exodus_security.py")
+with (source / "bridge.py").open("a", encoding="utf-8") as bridge:
+    bridge.write("\nfrom .exodus_security import harden\nharden(globals())\n")

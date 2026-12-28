@@ -3,17 +3,17 @@ name: Release Windows
 on:
   push:
     tags: ['v*']
-  workflow_run:
-    workflows: ['Qualidade']
-    types: [completed]
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-windows
+  cancel-in-progress: false
+
 jobs:
   windows:
-    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-latest
     timeout-minutes: 60
     defaults:
@@ -24,7 +24,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/checkout@v4
         with:
           repository: xyzbullet/Sol
@@ -48,16 +47,27 @@ jobs:
           EXODUS_UPDATER_PUBLIC_KEY: ${{ vars.EXODUS_UPDATER_PUBLIC_KEY }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git fetch origin main
-          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+          git merge-base --is-ancestor HEAD origin/main
           if ($LASTEXITCODE -ne 0) { throw 'A tag precisa apontar para o main' }
           $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'A tag não corresponde à versão do aplicativo' }
-          if (!$env:TAURI_SIGNING_PRIVATE_KEY -or !$env:EXODUS_UPDATER_PUBLIC_KEY) {
+          $configured = (Get-Content src-tauri/tauri.release.conf.json -Raw | ConvertFrom-Json).plugins.updater.pubkey
+          $existing = gh release view "v$version" --json isDraft 2>$null
+          if ($LASTEXITCODE -eq 0 -and !(($existing | ConvertFrom-Json).isDraft)) { throw 'Esta versão já foi publicada; incremente a versão' }
+          $global:LASTEXITCODE = 0
+          if (!$env:TAURI_SIGNING_PRIVATE_KEY -or !$env:EXODUS_UPDATER_PUBLIC_KEY -or $configured -cne $env:EXODUS_UPDATER_PUBLIC_KEY) {
             throw 'Configure a chave privada em Secrets e a chave pública em Variables antes da release'
           }
       - run: npm ci
+      - run: npm run stage
+      - run: npm run check
+      - run: npm test
+      - run: npm run check:native
+      - run: python ../../integrations/sol/test_worker.py
+      - run: python ../../integrations/sol/test_bridge_security.py
       - name: Empacotar motor
         shell: pwsh
         run: ../../integrations/sol/build.ps1
@@ -66,6 +76,13 @@ jobs:
         run: |
           python ../../integrations/sol/smoke.py dist/sol_worker.exe ../../engine-source
           if ($LASTEXITCODE -ne 0) { throw 'Motor não iniciou corretamente' }
+      - name: Configurar assinatura Authenticode
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          WINDOWS_TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL }}
+        run: ./scripts/setup-codesigning.ps1
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -76,28 +93,27 @@ jobs:
           projectPath: apps/desktop
           tagName: v__VERSION__
           releaseName: Exodus v__VERSION__
-          releaseBody: Exodus Executor para Windows. Use Exodus.exe; os demais arquivos atendem às atualizações do aplicativo.
+          releaseBody: Instalador Windows do Exodus Executor. Exodus.exe abre o assistente de instalação. Verifique a integridade em SHA256SUMS.txt. A assinatura do atualizador não substitui Authenticode nem garante aprovação do Chrome ou Defender.
           releaseDraft: true
           prerelease: false
           uploadUpdaterJson: true
           updaterJsonPreferNsis: true
-          args: --bundles nsis --config src-tauri/tauri.windows.conf.json --config src-tauri/tauri.engine.conf.json --config src-tauri/tauri.release.conf.json
-      - name: Criar Exodus.exe
+          args: --bundles nsis --config src-tauri/tauri.windows.conf.json --config src-tauri/tauri.engine.conf.json --config src-tauri/tauri.signing.conf.json --config src-tauri/tauri.release.conf.json
+      - name: Preparar instalador convencional e verificar primeira instalação
         shell: pwsh
-        run: ../../apps/bootstrapper/build.ps1
-      - name: Publicar executável e pacote de atualização
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+        run: |
+          ./scripts/package-installer.ps1
+          ./scripts/test-installer.ps1 -Installer dist/Exodus.exe
+      - name: Atualizar rascunho com o mesmo instalador para download e atualização
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          $installer = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
-          if (!$installer) { throw 'Instalador NSIS ausente' }
-          $installerAsset = $installer.Name.Replace(' ', '.')
-          $package = Join-Path (Resolve-Path ../../apps/bootstrapper/dist).Path 'Exodus-package.bin'
-          Copy-Item $installer.FullName $package
-          gh release upload "v$version" $package --clobber
-          if ($LASTEXITCODE -ne 0) { throw 'Falha ao enviar pacote de atualização' }
+          $release = gh release view "v$version" --json isDraft | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$release.isDraft) { throw 'Não sobrescrever uma release já publicada' }
           $metadataDir = Join-Path $env:RUNNER_TEMP 'exodus-release'
           New-Item -ItemType Directory -Force $metadataDir | Out-Null
           gh release download "v$version" --pattern latest.json --dir $metadataDir --clobber
@@ -107,38 +123,9 @@ jobs:
           if (!$metadata.platforms.PSObject.Properties.Count) { throw 'latest.json sem plataformas' }
           foreach ($platform in $metadata.platforms.PSObject.Properties) {
             if (!$platform.Value.signature -or !$platform.Value.url) { throw 'Metadados de atualização incompletos' }
-            $platform.Value.url = "https://github.com/Repp35/Exodus-Executor/releases/download/v$version/Exodus-package.bin"
+            $platform.Value.url = "https://github.com/Repp35/Exodus-Executor/releases/download/v$version/Exodus.exe"
           }
           [System.IO.File]::WriteAllText($metadataPath, ($metadata | ConvertTo-Json -Depth 20), (New-Object System.Text.UTF8Encoding($false)))
-          gh release upload "v$version" $metadataPath --clobber
-          if ($LASTEXITCODE -ne 0) { throw 'Falha ao atualizar latest.json' }
-          gh release upload "v$version" ../../apps/bootstrapper/dist/Exodus.exe --clobber
-          if ($LASTEXITCODE -ne 0) { throw 'Falha ao adicionar Exodus.exe' }
-          gh release delete-asset "v$version" $installerAsset --yes
-          if ($LASTEXITCODE -ne 0) { throw 'Falha ao remover instalador duplicado' }
-          gh release delete-asset "v$version" "$installerAsset.sig" --yes
-          if ($LASTEXITCODE -ne 0) { throw 'Falha ao remover assinatura avulsa' }
-          gh release edit "v$version" --draft=false
-          if ($LASTEXITCODE -ne 0) { throw 'Falha ao publicar release' }
-          "Launcher: $((Get-Item ../../apps/bootstrapper/dist/Exodus.exe).Length) bytes; instalador: $((Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1).Length) bytes" >> $env:GITHUB_STEP_SUMMARY
-      - name: Testar download oficial e primeira abertura
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          $launcher = (Resolve-Path ../../apps/bootstrapper/dist/Exodus.exe).Path
-          try {
-            $process = Start-Process $launcher -PassThru
-            if (!$process.WaitForExit(180000) -or $process.ExitCode -ne 0) { throw 'Launcher não instalou a release oficial' }
-            $app = Join-Path $env:LOCALAPPDATA 'Exodus Executor'
-            if (!(Test-Path (Join-Path $app 'sol_worker.exe'))) { throw 'Motor ausente após instalação' }
-            if (!(Test-Path (Join-Path $app 'exodus-desktop.exe'))) { throw 'Aplicativo ausente após instalação' }
-            $installed = (Get-ChildItem $app -Recurse -File | Measure-Object -Property Length -Sum).Sum
-            "Instalado: $installed bytes" >> $env:GITHUB_STEP_SUMMARY
-          } catch {
-            gh release edit "v$version" --draft=true
-            throw
-          } finally {
-            Get-Process exodus-desktop -ErrorAction SilentlyContinue | Stop-Process -Force
-          }
+          gh release upload "v$version" dist/Exodus.exe dist/SHA256SUMS.txt $metadataPath --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao atualizar os arquivos do rascunho' }
+          'Rascunho pronto. Revise o instalador, Authenticode e a análise do Defender antes de publicar.' >> $env:GITHUB_STEP_SUMMARY

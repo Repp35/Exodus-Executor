@@ -2,7 +2,7 @@
   ExodusExecutor.storageSettings = (w) => {
     const invoke = window.__TAURI__?.core?.invoke;
     const base = () => w.Options.baseFolder;
-    let applied;
+    let applied, changing = false;
     async function showBaseDir() {
       if (invoke) {
         try {
@@ -14,17 +14,27 @@
       base().SetValue("Pasta de dados (só no app)", true);
     }
     async function applyBaseDir(path) {
-      if (!invoke) return;
+      if (!invoke || changing) return;
       const dir = (path || "").trim();
       if (!dir) return showBaseDir();
       if (dir === applied) return;
+      changing = true;
+      w.Content.inert = true;
       try {
+        const [saved] = await Promise.all([w.Files.flush(), w.FlushUIOptions(), w.SaveExecutorPreferences()]);
+        if (saved === false) throw new Error("Exporte os textos que não puderam ser gravados antes de trocar a pasta.");
+        w.Resetting = true;
         applied = await invoke("set_base_dir", { path: dir });
         base().SetValue(applied, true);
-        w.Notify("Pasta do executor alterada", base().Value, "success");
+        w.Files.closeStorage();
+        location.reload();
       } catch (e) {
+        w.Resetting = false;
         w.Notify(typeof e === "string" ? e : "Pasta inválida", "", "warn");
-        showBaseDir();
+        await showBaseDir();
+      } finally {
+        changing = false;
+        if (!w.Resetting) w.Content.inert = !!w.Modal;
       }
     }
     function resetExodus() {
