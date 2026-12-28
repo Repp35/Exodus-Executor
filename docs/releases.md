@@ -1,10 +1,10 @@
 # Releases
 
-O instalador Windows inclui o motor MIT identificado em `integrations/sol/NOTICE.md`. Antes de publicar, teste a versão contra o cliente Roblox atual em Windows.
+`Exodus.exe` contém o instalador Windows e o motor MIT identificado em `integrations/sol/NOTICE.md`. O usuário abre apenas esse arquivo; a instalação silenciosa acontece uma vez e as atualizações seguintes usam o updater do aplicativo instalado. Antes de publicar, teste a versão contra o cliente Roblox atual em Windows.
 
 1. Gere a chave de atualização: `cd apps/desktop && npx tauri signer generate -w ~/.tauri/exodus.key`. Guarde o arquivo privado fora do repositório.
 2. No GitHub, configure `TAURI_SIGNING_PRIVATE_KEY` (secret, conteúdo da chave), `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (secret, se houver senha) e `EXODUS_UPDATER_PUBLIC_KEY` (variable, conteúdo integral de `~/.tauri/exodus.key.pub`).
 3. Atualize a versão em `apps/desktop/src-tauri/tauri.conf.json`, `apps/desktop/src-tauri/Cargo.toml` e `apps/desktop/package.json`, e gere o lockfile com `npm install --package-lock-only`.
-4. Após o merge no `main`, crie a tag `vX.Y.Z` no commit correspondente. O workflow cria uma GitHub Release em rascunho, com instalador NSIS, assinatura e `latest.json`. Teste o instalador e publique o rascunho.
+4. Após o merge no `main`, crie a tag `vX.Y.Z` no commit correspondente. O workflow cria uma GitHub Release em rascunho, com `Exodus.exe`, instalador NSIS usado pelo updater, assinatura e `latest.json`. Teste `Exodus.exe` no Windows e publique o rascunho.
 
 O Exodus consulta a última release ao abrir e aplica atualizações assinadas. A pasta de dados do usuário não faz parte do instalador.

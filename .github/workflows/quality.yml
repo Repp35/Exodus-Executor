@@ -86,9 +86,12 @@ jobs:
           python ../../integrations/sol/smoke.py dist/sol_worker.exe ../../engine-source
           if ($LASTEXITCODE -ne 0) { throw 'Motor não iniciou corretamente' }
       - name: Empacotar instalador Windows
-        run: npx tauri build --bundles nsis --config src-tauri/tauri.engine.conf.json
+        run: npx tauri build --bundles nsis --config src-tauri/tauri.windows.conf.json --config src-tauri/tauri.engine.conf.json
+      - name: Criar executável único
+        shell: pwsh
+        run: ../../apps/bootstrapper/build.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: exodus-windows-${{ github.run_number }}
-          path: apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+          path: apps/bootstrapper/dist/Exodus.exe
           if-no-files-found: error

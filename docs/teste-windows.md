@@ -1,6 +1,6 @@
 # Testar no Windows
 
-Na execução mais recente do workflow **Qualidade**, baixe o artefato `exodus-windows-<número>` e execute o instalador NSIS. Ele inclui a interface, o motor e suas dependências. O build de teste não ativa atualizações até a chave de assinatura ser configurada e uma release ser publicada.
+Na execução mais recente do workflow **Qualidade**, baixe o artefato `exodus-windows-<número>` e abra `Exodus.exe`. Ele prepara silenciosamente a interface e o motor incluídos no próprio arquivo. O build de teste não ativa atualizações até a chave de assinatura ser configurada e uma release ser publicada.
 
 1. Abra o aplicativo. Em Configurações, confira a **Pasta de dados**; ela contém `scripts/`, `autoexec/`, `workspace/`, `assets/` e `configs/`.
 2. Salve e edite um script na biblioteca, feche e abra novamente o Exodus. O arquivo correspondente em `scripts/` deve preservar o texto. Pesquise um script; a busca local deve funcionar mesmo se a API estiver indisponível.

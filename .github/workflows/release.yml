@@ -75,4 +75,12 @@ jobs:
           prerelease: false
           uploadUpdaterJson: true
           updaterJsonPreferNsis: true
-          args: --bundles nsis --config src-tauri/tauri.engine.conf.json --config src-tauri/tauri.release.conf.json
+          args: --bundles nsis --config src-tauri/tauri.windows.conf.json --config src-tauri/tauri.engine.conf.json --config src-tauri/tauri.release.conf.json
+      - name: Criar Exodus.exe
+        shell: pwsh
+        run: ../../apps/bootstrapper/build.ps1
+      - name: Adicionar executável único à release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload $env:GITHUB_REF_NAME ../../apps/bootstrapper/dist/Exodus.exe --clobber

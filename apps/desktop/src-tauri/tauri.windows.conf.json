@@ -44,5 +44,5 @@
       ]
     }
   },
-  "bundle": {}
+  "bundle": { "windows": { "nsis": { "installMode": "currentUser" } } }
 }

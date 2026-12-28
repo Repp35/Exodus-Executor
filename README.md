@@ -7,6 +7,14 @@
 
 Scripts, ajustes e assets ficam na pasta de dados do Exodus e permanecem entre atualizações.
 
+## Windows
+
+Baixe apenas `Exodus.exe` na release. Ao abrir, ele prepara o aplicativo e o
+motor na pasta local do Windows e abre a interface, sem assistente de instalação.
+Nas próximas aberturas, o aplicativo consulta atualizações assinadas e as aplica
+automaticamente. A primeira versão oficial só atualiza depois que uma release
+assinada for publicada; builds de teste não consultam o updater.
+
 ## Desenvolvimento
 
 Requisitos: Node.js 22+, Rust e os pré-requisitos do Tauri.
