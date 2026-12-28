@@ -187,7 +187,9 @@ fn apply_workspace(base: &Path, old: &Value, state: &Value, replay: bool) -> Res
         let path = script_path(base, name)?;
         if path.try_exists().map_err(|err| err.to_string())? {
             if read_limited(&path, MAX_SCRIPT_BYTES)? != text.as_bytes() {
-                return Err(format!("{name} foi alterado fora do Exodus. Arquivo preservado."));
+                return Err(format!(
+                    "{name} foi alterado fora do Exodus. Arquivo preservado."
+                ));
             }
             removals.push(path);
         }
