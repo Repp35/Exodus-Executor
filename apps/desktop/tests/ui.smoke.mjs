@@ -100,7 +100,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll(".catalogCard").length > 0);
   await page.evaluate(() => Exodus.SelectTab("executor"));
   await page.locator("#play").click();
-  await page.waitForFunction(() => document.body.textContent.includes("Execução indisponível"));
+  await page.waitForFunction(() => document.body.textContent.includes("Script vazio"));
 
   for (const theme of ["Kawaii", "Ghost Inc", "Claro", "Escuro"]) {
     await page.evaluate(theme => Exodus.Options.theme.SetValue(theme), theme);

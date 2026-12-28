@@ -89,7 +89,7 @@ mod tests {
         let d = normalize(&Value::Null);
         assert_eq!(d["autoExecute"], false);
         assert_eq!(d["autoReconnect"], true);
-        assert_eq!(d["restoreTabs"], true);
+        assert!(d.get("restoreTabs").is_none());
         assert_eq!(d["wordWrap"], true);
         let d = normalize(
             &serde_json::json!({"keyMin":"F2","keyExec":"abc","editorFontSize":100,"autoExecute":false}),
