@@ -86,7 +86,8 @@ try {
   violations.push(...await page.evaluate(() => window.cspViolations));
   await page.reload();
   await page.waitForFunction(() => window.Exodus?.Options?.theme && !Exodus.Root.hidden);
-  assert.equal(await page.evaluate(() => Exodus.Files.active().text), 'print("catalog")');
+  assert.equal(await page.evaluate(() => Exodus.Files.active().text), "");
+  assert.equal(await page.evaluate(() => Exodus.Files.db.tabs.length), 1);
 
   await page.locator('[data-page="search"]').click();
   assert.equal(await page.evaluate(() => Exodus.Files.db.saved[0].name), "Smoke salvo.luau");

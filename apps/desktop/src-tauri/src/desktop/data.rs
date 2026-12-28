@@ -206,10 +206,11 @@ fn remove_user_entries(base: &Path) -> Result<(), String> {
                     std::fs::remove_file(&path).map_err(|err| err.to_string())?;
                 }
             }
-            Ok(meta) if meta.is_dir() =>
-                std::fs::remove_dir_all(&path).map_err(|err| err.to_string())?,
+            Ok(meta) if meta.is_dir() => {
+                std::fs::remove_dir_all(&path).map_err(|err| err.to_string())?
+            }
             Ok(_) => std::fs::remove_file(&path).map_err(|err| err.to_string())?,
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {},
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
             Err(err) => return Err(err.to_string()),
         }
     }
@@ -227,7 +228,10 @@ fn remove_user_entries(base: &Path) -> Result<(), String> {
 #[tauri::command]
 pub fn reset_exodus(app: tauri::AppHandle, window: tauri::WebviewWindow) -> Result<(), String> {
     let current = resolve_base_dir(&app)?;
-    let local = app.path().app_local_data_dir().map_err(|err| err.to_string())?;
+    let local = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|err| err.to_string())?;
     remove_user_entries(&current)?;
     if current != local {
         remove_user_entries(&local)?;
