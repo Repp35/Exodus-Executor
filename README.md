@@ -1,12 +1,21 @@
 <div align="center">
-  <img src="apps/desktop/frontend/ui/assets/ghost-logo.webp" width="120" alt="Exodus">
+  <img src="https://raw.githubusercontent.com/Repp35/random-/main/images/Ghost_logo.png" width="160" alt="Ghost Inc.">
   <h1>Exodus Executor</h1>
-  <p>Editor, biblioteca e busca de scripts em uma interface leve para Windows.</p>
-  <img src="screen/ghost.png" width="840" alt="Interface do Exodus">
+  <p>Executor de scripts para Windows · Ghost Inc.</p>
+  <img src="screen/ghost.png" width="840" alt="Interface do Exodus Executor">
 </div>
 
-## Instalação
+## Funcionalidades
 
-Baixe **Exodus.exe** na [última versão](https://github.com/Repp35/Exodus-Executor/releases/latest) e abra o arquivo. Na primeira vez, mantenha a conexão com a internet: o Exodus baixa e instala o que faltar. Depois, basta abrir o mesmo EXE.
+- Editor de scripts com abas e biblioteca local.
+- Busca de scripts e gerenciamento de arquivos.
+- Detecção e conexão automática com o cliente, com opção de conectar manualmente.
+- Auto Execute e workspace para arquivos criados pelos scripts.
+- Temas, papel de parede e estilo personalizáveis.
+- Atualizações automáticas assinadas.
 
-Scripts e configurações permanecem na pasta de dados entre atualizações.
+## Requisitos
+
+- Windows 10 ou 11, 64 bits.
+- Internet na primeira execução e para atualizações.
+- Microsoft Edge WebView2 Runtime, instalado automaticamente se estiver ausente.
