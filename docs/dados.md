@@ -6,7 +6,7 @@ O campo **Pasta de dados** em Configurações mostra o caminho atual e permite e
 | --- | --- |
 | `scripts/` | Um arquivo `.luau`, `.lua` ou `.txt` por script salvo na biblioteca. Edite o arquivo e reabra o app para carregar as alterações. |
 | `autoexec/` | Scripts `.lua`, `.luau` e `.txt` enviados uma vez para cada cliente quando Auto Execute estiver ligado e houver conexão confirmada. |
-| `workspace/` | Área reservada para arquivos criados por scripts. O motor atual ainda não redireciona as funções de arquivo dos scripts para esta pasta. |
+| `workspace/` | Arquivos e pastas criados por `writefile`, `makefolder` e funções afins do motor incluído no instalador. |
 | `configs/session.json` | Abas abertas, rascunhos, ordem e metadados da biblioteca; uma cópia do texto permite recuperar scripts. |
 | `configs/*.json` | Configurações com nome. |
 | `assets/custom.css` | Estilo extra, recarregado enquanto o app está aberto. |

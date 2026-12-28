@@ -56,9 +56,14 @@ pub async fn engine_auto_execute(
             }
             let directory = crate::desktop::data::resolve_base_dir(&app)?.join("autoexec");
             let mut sent = Vec::new();
-            for (name, source) in scripts(&directory)? {
+            let pending = scripts(&directory)?;
+            for (_, source) in &pending {
                 super::engine::validation::validate_request(&source, &[client_id.clone()])?;
-                if super::engine::alpen_mode() {
+            }
+            for (name, source) in pending {
+                if super::engine::sol_mode() {
+                    super::engine::send_sol(pid, &source)?;
+                } else if super::engine::alpen_mode() {
                     super::engine::alpen::send(pid, &source)?;
                 } else {
                     super::engine::velocity::send(pid, &source)?;

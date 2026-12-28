@@ -1,6 +1,6 @@
 # Publicar uma versão
 
-A publicação pública depende de um motor próprio ou com permissão explícita de redistribuição. O payload usado em testes privados tem licença limitada a uso privado e não pode ser incluído numa release aberta. Não crie tags de distribuição enquanto esse requisito não for resolvido.
+O instalador público usa a base de motor MIT documentada em `integrations/sol/NOTICE.md` e não contém o payload usado apenas em testes privados. Antes de cada release, valide o motor no cliente Roblox da versão anunciada.
 
 A integração de atualizações do aplicativo já consulta GitHub Releases e verifica assinaturas Tauri. Para ativá-la com um motor distribuível:
 

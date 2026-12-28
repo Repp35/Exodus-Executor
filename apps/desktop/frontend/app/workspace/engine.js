@@ -3,8 +3,8 @@
   ExodusExecutor.engine = (w, files, invoke = window.__TAURI__?.core?.invoke) => {
     const maxSourceBytes = 1024 * 1024;
     let state = "unavailable", busy = false, timer, statusRequest, clientsRequest;
-    const attaching = new Map(), retryAfter = new Map();
-    const autoExecuted = new Set();
+    const attaching = new Map(), retryAfter = new Map(), autoRetryAfter = new Map();
+    const autoExecuted = new Set(), autoExecuting = new Set();
     const alive = () => !w.signal.aborted && !w.closing;
     const unavailable = (error) => ({ state: "unavailable", error });
     w.EngineStatus = unavailable("Abra o aplicativo desktop para consultar o motor.");
@@ -15,16 +15,21 @@
 
     async function autoExecute(row) {
       const pid = row.pid;
-      autoExecuted.add(pid);
+      autoExecuting.add(pid);
       try {
         const names = await invoke("engine_auto_execute", { clientId: row.id });
+        autoExecuted.add(pid);
+        autoRetryAfter.delete(pid);
         if (alive() && names?.length)
           w.Output?.append(`Auto Execute: ${names.length} script(s) enviados ao cliente ${pid}.`, "info");
       } catch (error) {
+        autoRetryAfter.set(pid, Date.now() + 30000);
         if (alive()) {
           w.Output?.append(`Auto Execute ${pid}: ${String(error)}`, "error");
           w.Notify("Auto Execute falhou", String(error), "error");
         }
+      } finally {
+        autoExecuting.delete(pid);
       }
     }
 
@@ -39,10 +44,13 @@
             publishClients(rows);
             const present = new Set(rows.filter(Boolean).map(row => row.pid));
             for (const pid of retryAfter.keys()) if (!present.has(pid)) retryAfter.delete(pid);
-            for (const pid of autoExecuted) if (!present.has(pid)) autoExecuted.delete(pid);
+            for (const pid of autoRetryAfter.keys()) if (!present.has(pid)) autoRetryAfter.delete(pid);
+            const connected = new Set(rows.filter(row => row?.state === "attached").map(row => row.pid));
+            for (const pid of autoExecuted) if (!connected.has(pid)) autoExecuted.delete(pid);
             if (w.ExecutorPreferences?.autoExecute)
               for (const row of rows)
-                if (row?.state === "attached" && !autoExecuted.has(row.pid))
+                if (row?.state === "attached" && !autoExecuted.has(row.pid) && !autoExecuting.has(row.pid) &&
+                    Date.now() >= (autoRetryAfter.get(row.pid) || 0))
                   void autoExecute(row);
             if (state === "ready")
               for (const row of rows)

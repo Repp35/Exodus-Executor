@@ -6,6 +6,8 @@ pub(super) mod clients;
 #[cfg(windows)]
 mod injector;
 mod installations;
+#[cfg(windows)]
+mod sol;
 mod types;
 pub(super) mod validation;
 #[cfg(windows)]
@@ -19,8 +21,20 @@ pub(super) fn alpen_mode() -> bool {
 }
 
 #[cfg(windows)]
+pub(super) fn sol_mode() -> bool {
+    std::env::var_os("EXODUS_ENGINE").is_none() && sol::configured()
+}
+
+#[cfg(windows)]
+pub fn restart_sol_worker() { sol::restart(); }
+
+#[cfg(windows)]
+pub(super) fn send_sol(pid: u32, source: &str) -> Result<(), String> { sol::send(pid, source) }
+
+#[cfg(windows)]
 fn attached(pid: u32) -> bool {
-    if alpen_mode() {
+    if sol_mode() { sol::attached(pid) }
+    else if alpen_mode() {
         alpen::loaded(pid)
     } else {
         velocity::pipe_available(pid)
@@ -30,8 +44,8 @@ fn attached(pid: u32) -> bool {
 #[tauri::command]
 pub fn engine_status(app: tauri::AppHandle) -> EngineStatus {
     #[cfg(windows)]
-    let configured = injector::configured(&app, alpen_mode())
-        && (!alpen_mode() || alpen::configured_module().is_some());
+    let configured = sol_mode() || (injector::configured(&app, alpen_mode())
+        && (!alpen_mode() || alpen::configured_module().is_some()));
     #[cfg(windows)]
     let attached = clients::discover()
         .map(|rows| rows.iter().any(|c| c.state == "attached"))
@@ -79,7 +93,9 @@ pub async fn engine_attach(
             if !clients::discover()?.iter().any(|c| c.pid == pid) {
                 return Err("Cliente Roblox não encontrado".into());
             }
-            if alpen_mode() {
+            if sol_mode() {
+                sol::attach(pid)?;
+            } else if alpen_mode() {
                 alpen::attach(pid, &app)?;
             } else {
                 velocity::attach(pid, &app)?;
@@ -118,7 +134,9 @@ pub async fn engine_execute(
                 selected.push(pid);
             }
             for pid in selected {
-                if alpen_mode() {
+                if sol_mode() {
+                    sol::send(pid, &source)?;
+                } else if alpen_mode() {
                     alpen::send(pid, &source)?;
                 } else {
                     velocity::send(pid, &source)?;

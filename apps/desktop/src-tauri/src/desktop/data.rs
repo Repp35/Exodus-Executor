@@ -200,6 +200,9 @@ pub fn set_base_dir(app: tauri::AppHandle, path: String) -> Result<String, Strin
         .allow_directory(path.join("assets"), true)
         .map_err(|err| err.to_string())?;
     write_atomic(&override_path, text.as_bytes())?;
+    std::env::set_var("EXODUS_DATA_DIR", &path);
+    #[cfg(windows)]
+    crate::workspace::engine::restart_sol_worker();
     Ok(path.to_string_lossy().into_owned())
 }
 
