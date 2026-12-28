@@ -95,7 +95,11 @@ jobs:
         run: |
           $bootstrapper = (Resolve-Path ../../apps/bootstrapper/dist/Exodus.exe).Path
           $app = Join-Path $env:LOCALAPPDATA 'Exodus Executor'
-          $process = Start-Process $bootstrapper -Wait -PassThru
+          $process = Start-Process $bootstrapper -PassThru
+          if (!$process.WaitForExit(90000)) {
+            Stop-Process -Id $process.Id -Force
+            throw 'Bootstrapper não terminou em 90 segundos'
+          }
           if ($process.ExitCode -ne 0) { throw "Bootstrapper falhou: $($process.ExitCode)" }
           if (!(Test-Path (Join-Path $app 'sol_worker.exe'))) { throw 'Motor ausente após abertura' }
           if (!(Test-Path (Join-Path $app 'exodus-desktop.exe')) -and !(Test-Path (Join-Path $app 'Exodus Executor.exe'))) { throw 'Aplicativo ausente após abertura' }
