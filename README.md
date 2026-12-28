@@ -5,15 +5,29 @@
   <img src="screen/ghost.png" width="840" alt="Interface do Exodus Executor">
 </div>
 
-## O Exodus
+## Recursos
 
-- Um único EXE para começar. Ele prepara o aplicativo e cuida das atualizações.
-- Detecta o Roblox e tenta conectar sozinho. O botão de attach continua disponível.
-- Interface Ghost Inc com temas, animações e visual personalizável.
-- Auto Execute, scripts salvos e workspace que continuam lá depois de atualizar.
+### Execução
+
+- Detecta clientes Roblox, tenta conectar automaticamente e reconecta quando a sessão cai. Também permite conectar manualmente.
+- Seleção de clientes para envio de scripts e Auto Execute a cada conexão.
+- Output com histórico de mensagens, cópia e limpeza.
+
+### Scripts
+
+- Editor Lua/Luau com abas, busca e substituição no código, rascunhos e restauração da sessão.
+- Biblioteca com pesquisa, capas, ordenação, renomeação, cópias, importação e exportação.
+- Pesquisa local e no ScriptBlox. Os resultados podem ser abertos, copiados, salvos ou executados.
+- Workspace para arquivos criados pelos scripts, com pasta de dados configurável.
+
+### Interface
+
+- Temas Ghost Inc, Kawaii, Escuro, Claro, Personalizado e Sistema.
+- Cor de destaque, vidro, blur, animações, escala, papel de parede e CSS personalizados.
+- Perfis de configuração com salvamento automático e atalhos configuráveis para executar e mostrar a janela.
 
 ## Requisitos
 
 - Windows 10 ou 11, 64 bits.
-- Internet na primeira execução e nas atualizações.
-- WebView2; o Exodus instala se estiver faltando.
+- WebView2 Runtime.
+- Internet na primeira abertura, para pesquisa online e atualizações.
