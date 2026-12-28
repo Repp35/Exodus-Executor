@@ -87,11 +87,7 @@ mod tests {
     #[test]
     fn defaults_and_invalid_values() {
         let d = normalize(&Value::Null);
-        for id in [
-            "autoExecute",
-            "multiInstance",
-            "autoReconnect",
-        ] {
+        for id in ["autoExecute", "multiInstance", "autoReconnect"] {
             assert_eq!(d[id], false);
         }
         assert_eq!(d["restoreTabs"], true);

@@ -65,9 +65,5 @@ jobs:
       - run: npm run stage
       - run: npm test
       - name: Formatar código nativo
-        run: cargo fmt --manifest-path src-tauri/Cargo.toml
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rust-formatted
-          path: apps/desktop/src-tauri/src/
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - run: npm run check:native

@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::Manager;
 
-const CUSTOM_CSS: &str = "/* Personalize o Exodus aqui. Salve para ver a mudança no aplicativo. */\n";
+const CUSTOM_CSS: &str =
+    "/* Personalize o Exodus aqui. Salve para ver a mudança no aplicativo. */\n";
 
 /// Write in the destination directory and replace only after the data is complete.
 pub fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
@@ -46,9 +47,15 @@ fn ensure_layout(path: &Path) -> Result<(), String> {
     }
     let css = path.join("assets/custom.css");
     if !css.exists() {
-        match std::fs::OpenOptions::new().write(true).create_new(true).open(css) {
-            Ok(mut file) => file.write_all(CUSTOM_CSS.as_bytes()).map_err(|err| err.to_string())?,
-            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => {},
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(css)
+        {
+            Ok(mut file) => file
+                .write_all(CUSTOM_CSS.as_bytes())
+                .map_err(|err| err.to_string())?,
+            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(err) => return Err(err.to_string()),
         }
     }
@@ -61,20 +68,33 @@ fn copy_directory(old: &Path, new: &Path) -> Result<(), String> {
         let source = entry.path();
         let destination = new.join(entry.file_name());
         let metadata = std::fs::symlink_metadata(&source).map_err(|err| err.to_string())?;
-        if metadata.file_type().is_symlink() { continue; }
+        if metadata.file_type().is_symlink() {
+            continue;
+        }
         if metadata.is_dir() {
             std::fs::create_dir_all(&destination).map_err(|err| err.to_string())?;
             copy_directory(&source, &destination)?;
         } else if metadata.is_file() && !destination.exists() {
-            write_atomic(&destination, &std::fs::read(source).map_err(|err| err.to_string())?)?;
+            write_atomic(
+                &destination,
+                &std::fs::read(source).map_err(|err| err.to_string())?,
+            )?;
         }
     }
     Ok(())
 }
 
 fn copy_user_data(old: &Path, new: &Path) -> Result<(), String> {
-    for name in ["options.json", "executor-options.json", "workspace/state.json", "configs/session.json",
-        "assets/custom.css", "assets/wallpaper.jpg", "assets/wallpaper.png", "assets/wallpaper.webp"] {
+    for name in [
+        "options.json",
+        "executor-options.json",
+        "workspace/state.json",
+        "configs/session.json",
+        "assets/custom.css",
+        "assets/wallpaper.jpg",
+        "assets/wallpaper.png",
+        "assets/wallpaper.webp",
+    ] {
         let from = old.join(name);
         let to = new.join(name);
         if from.is_file() && !to.exists() {
@@ -84,7 +104,9 @@ fn copy_user_data(old: &Path, new: &Path) -> Result<(), String> {
     }
     for name in ["scripts", "autoexec", "workspace"] {
         let directory = old.join(name);
-        if !directory.is_dir() { continue; }
+        if !directory.is_dir() {
+            continue;
+        }
         // Subpastas de workspace criadas por scripts também sobrevivem à troca de pasta.
         copy_directory(&directory, &new.join(name))?;
     }
@@ -120,7 +142,10 @@ pub fn resolve_base_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
             }
         }
     }
-    let path = app.path().app_local_data_dir().map_err(|err| err.to_string())?;
+    let path = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|err| err.to_string())?;
     std::fs::create_dir_all(&path).map_err(|err| err.to_string())?;
     let migration = path.join(".legacy-migrated");
     if !migration.exists() {
@@ -161,7 +186,9 @@ pub fn set_base_dir(app: tauri::AppHandle, path: String) -> Result<String, Strin
     }
     let path = std::path::absolute(&path).map_err(|err| err.to_string())?;
     let old = resolve_base_dir(&app)?;
-    if old != path { copy_user_data(&old, &path)?; }
+    if old != path {
+        copy_user_data(&old, &path)?;
+    }
     ensure_layout(&path)?;
     let override_path = base_override_path(&app)?;
     if let Some(parent) = override_path.parent() {
@@ -169,7 +196,8 @@ pub fn set_base_dir(app: tauri::AppHandle, path: String) -> Result<String, Strin
     }
     let text = serde_json::to_string(&serde_json::json!({ "path": path }))
         .map_err(|err| err.to_string())?;
-    app.asset_protocol_scope().allow_directory(path.join("assets"), true)
+    app.asset_protocol_scope()
+        .allow_directory(path.join("assets"), true)
         .map_err(|err| err.to_string())?;
     write_atomic(&override_path, text.as_bytes())?;
     Ok(path.to_string_lossy().into_owned())

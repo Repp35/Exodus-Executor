@@ -23,7 +23,10 @@ pub fn get_user_assets(app: tauri::AppHandle) -> Result<UserAssets, String> {
         let path = dir.join(format!("wallpaper.{extension}"));
         if let Ok(meta) = path.metadata() {
             if meta.is_file() && meta.len() <= 16 * 1024 * 1024 {
-                revision = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                revision = meta
+                    .modified()
+                    .ok()
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                     .map_or(0, |t| t.as_nanos());
                 wallpaper = Some(path.to_string_lossy().into_owned());
                 break;

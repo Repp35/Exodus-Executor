@@ -1,9 +1,6 @@
 //! Host side of the Velocity named-pipe protocol. The injector and the
 //! in-process Luau payload are separate components, not provided by this file.
-use std::{
-    fs::OpenOptions,
-    io::Write,
-};
+use std::{fs::OpenOptions, io::Write};
 use windows_sys::Win32::System::Pipes::WaitNamedPipeW;
 
 const PIPE_PREFIX: &str = r"\\.\pipe\uoQcySKXSUxxJNpVQyatpHQwYoGfhcbh_";
@@ -19,7 +16,10 @@ pub fn pipe_available(pid: u32) -> bool {
         return true;
     }
     // An existing single-instance server may be servicing another request.
-    matches!(std::io::Error::last_os_error().raw_os_error(), Some(121 | 231))
+    matches!(
+        std::io::Error::last_os_error().raw_os_error(),
+        Some(121 | 231)
+    )
 }
 
 pub fn attach(pid: u32, app: &tauri::AppHandle) -> Result<(), String> {

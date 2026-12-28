@@ -27,7 +27,10 @@ fn main() {
             // A private package may include module.dll as a Tauri resource.
             // Resolve it at startup so every engine command uses the same path.
             if std::env::var_os("EXODUS_ALPEN_MODULE_PATH").is_none() {
-                if let Ok(path) = app.path().resolve("module.dll", tauri::path::BaseDirectory::Resource) {
+                if let Ok(path) = app
+                    .path()
+                    .resolve("module.dll", tauri::path::BaseDirectory::Resource)
+                {
                     if path.is_file() {
                         std::env::set_var("EXODUS_ALPEN_MODULE_PATH", path);
                         if std::env::var_os("EXODUS_ENGINE").is_none() {
@@ -36,8 +39,10 @@ fn main() {
                     }
                 }
             }
-            let dir = desktop::data::resolve_base_dir(app.handle()).map_err(std::io::Error::other)?;
-            app.asset_protocol_scope().allow_directory(dir.join("assets"), true)?;
+            let dir =
+                desktop::data::resolve_base_dir(app.handle()).map_err(std::io::Error::other)?;
+            app.asset_protocol_scope()
+                .allow_directory(dir.join("assets"), true)?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

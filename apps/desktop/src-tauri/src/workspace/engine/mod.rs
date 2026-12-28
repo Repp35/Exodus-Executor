@@ -109,7 +109,10 @@ pub async fn engine_execute(
             let mut selected = Vec::with_capacity(client_ids.len());
             for id in client_ids {
                 let pid = id.parse::<u32>().map_err(|e| e.to_string())?;
-                if !running.iter().any(|c| c.pid == pid && c.state == "attached") {
+                if !running
+                    .iter()
+                    .any(|c| c.pid == pid && c.state == "attached")
+                {
                     return Err(format!("Cliente {pid} não está conectado"));
                 }
                 selected.push(pid);
