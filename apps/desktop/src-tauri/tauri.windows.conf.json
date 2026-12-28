@@ -44,5 +44,8 @@
       ]
     }
   },
-  "bundle": { "windows": { "nsis": { "installMode": "currentUser" } } }
+  "bundle": { "windows": {
+    "webviewInstallMode": { "type": "offlineInstaller" },
+    "nsis": { "installMode": "currentUser" }
+  } }
 }

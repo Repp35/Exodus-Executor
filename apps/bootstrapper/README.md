@@ -7,5 +7,7 @@ O instalador inclui o motor; as atualizações futuras são baixadas e aplicadas
 pelo aplicativo instalado, por meio do updater assinado do Tauri.
 
 O bootstrapper não copia o `sol_worker.exe` por conta própria e nunca toca na
-pasta de dados do usuário. O build Windows gera `Exodus.exe` após criar o
+pasta de dados do usuário. O instalador inclui o WebView2 para computadores
+que não o tenham, sem download adicional na primeira abertura. Isso aumenta
+o tamanho do executável. O build Windows gera `Exodus.exe` após criar o
 instalador com `integrations/sol/build.ps1`.

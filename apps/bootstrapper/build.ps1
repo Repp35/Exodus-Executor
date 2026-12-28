@@ -23,7 +23,7 @@ $commands = @(
   "@echo off",
   "call `"$vcvars`" >nul || exit /b 1",
   "rc.exe /nologo /fo`"$(Join-Path $stage 'exodus.res')`" `"$(Join-Path $stage 'exodus.rc')`" || exit /b 1",
-  "cl.exe /nologo /O2 /MT /EHsc /std:c++17 /I`"$stage`" `"$(Join-Path $PSScriptRoot 'exodus.cpp')`" `"$(Join-Path $stage 'exodus.res')`" /Fo`"$(Join-Path $stage 'exodus.obj')`" /Fe:`"$(Join-Path $out 'Exodus.exe')`" /link /SUBSYSTEM:WINDOWS shell32.lib version.lib || exit /b 1"
+  "cl.exe /nologo /O2 /MT /EHsc /utf-8 /std:c++17 /I`"$stage`" `"$(Join-Path $PSScriptRoot 'exodus.cpp')`" `"$(Join-Path $stage 'exodus.res')`" /Fo`"$(Join-Path $stage 'exodus.obj')`" /Fe:`"$(Join-Path $out 'Exodus.exe')`" /link /SUBSYSTEM:WINDOWS shell32.lib user32.lib version.lib || exit /b 1"
 )
 [System.IO.File]::WriteAllLines((Join-Path $stage 'compile.cmd'), $commands)
 & cmd.exe /d /c (Join-Path $stage 'compile.cmd')

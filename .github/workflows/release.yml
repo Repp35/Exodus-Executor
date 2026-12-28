@@ -76,7 +76,7 @@ jobs:
           projectPath: apps/desktop
           tagName: v__VERSION__
           releaseName: Exodus v__VERSION__
-          releaseBody: Instalador Windows e atualização assinada do Exodus Executor.
+          releaseBody: Baixe somente Exodus.exe. O instalador interno e os arquivos de atualização assinada são usados automaticamente pelo aplicativo.
           releaseDraft: true
           prerelease: false
           uploadUpdaterJson: true
